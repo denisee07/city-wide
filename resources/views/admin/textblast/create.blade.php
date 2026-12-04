@@ -10,6 +10,8 @@
         <a href="{{ route('admin.textblast.index') }}" class="btn btn-ghost">Back</a>
     </div>
 
+    @include('partials.form-errors')
+
     <section class="card" style="max-width:760px">
         <form method="POST" action="{{ route('admin.textblast.store') }}">
             @csrf

@@ -475,6 +475,12 @@
         var region = listRegion();
         var button = options.button || null;
 
+        /* A live search swaps the toolbar too, so the box the person is
+           typing in is replaced on every response. Remember it, and put the
+           focus (and the caret) back once the new markup is in. */
+        var live = options.live || null;
+        var sent = live ? live.value : null;
+
         if (button) button.disabled = true;
         if (region) region.classList.add('is-loading');
 
@@ -484,9 +490,25 @@
         })
             .then(function (res) {
                 if (!res.ok) throw new Error('HTTP ' + res.status);
+
+                /* A redirect means the server wanted a different page - a
+                   scanned QR that resolves to one resident, an expired login.
+                   Pasting that page into the list region would show a profile
+                   as if it were a search result, so go there for real. */
+                if (res.redirected) {
+                    if (region) region.classList.remove('is-loading');
+                    location.assign(res.url);
+                    return null;
+                }
+
                 return res.text();
             })
             .then(function (html) {
+                if (html === null) return true;
+
+                /* A slower, older request must not overwrite a newer answer. */
+                if (options.seq && options.seq !== liveSeq) return true;
+
                 var doc = new DOMParser().parseFromString(html, 'text/html');
 
                 /* The login page has no main.content - that means we were
@@ -497,6 +519,25 @@
                 region.innerHTML = next.innerHTML;
                 renderFlash(region);
 
+                if (live) {
+                    /* Keep whatever has been typed since this request left,
+                       and hand the caret back so the next keystroke lands. */
+                    var typed = live.value;
+                    var fresh = region.querySelector('[name="' + live.name + '"]');
+                    if (fresh) {
+                        fresh.value = typed;
+                        fresh.focus({ preventScroll: true });
+                        try {
+                            var end = fresh.value.length;
+                            fresh.setSelectionRange(end, end);
+                        } catch (e) { /* not a text field */ }
+
+                        /* Typed while we were waiting: the list on screen is
+                           for an older term, so ask again quietly. */
+                        if (typed !== sent && fresh.form) liveSearch(fresh.form, fresh);
+                    }
+                }
+
                 if (options.push) {
                     /* Mark the entry we are leaving as well, or going back to
                        it would change the URL without changing the list. */
@@ -504,12 +545,15 @@
                         history.replaceState({ listFilter: true }, '', location.href);
                     }
                     history.pushState({ listFilter: true }, '', url);
+                } else if (options.replace) {
+                    history.replaceState({ listFilter: true }, '', url);
                 }
 
                 if (!options.quiet) toast('Filters applied' + resultLabel(doc), 'info');
                 return true;
             })
             .catch(function () {
+                if (options.seq && options.seq !== liveSeq) return false;
                 window.location.href = url;
                 return false;
             })
@@ -531,6 +575,60 @@
             push: true,
             button: form.querySelector('[type="submit"]')
         });
+    });
+
+    /* ---------- live search ----------
+       Typing in a list's search box used to do nothing until Enter or the
+       button. The form is debounced instead: 380ms after the last keystroke
+       only the results are fetched, and the address bar is replaced (not
+       pushed), so Back still means "the previous page", not "the previous
+       letter" - and a run of typing leaves one history entry, not twenty. */
+    var liveSeq = 0;
+    var liveTimer = null;
+
+    function liveSearch(form, input) {
+        var qs = filterQuery(form);
+        loadList(location.pathname + (qs ? '?' + qs : ''), {
+            live: input,
+            replace: true,
+            quiet: true,
+            seq: ++liveSeq
+        });
+    }
+
+    document.addEventListener('input', function (e) {
+        var input = e.target;
+        if (!input.form || !input.form.matches('form[data-filter-ajax]')) return;
+        if (input.type !== 'search' && input.name !== 'q') return;
+
+        var form = input.form;
+        clearTimeout(liveTimer);
+        liveTimer = setTimeout(function () {
+            if (form.isConnected) liveSearch(form, input);
+        }, 380);
+    });
+
+    /* Esc empties the box and shows the whole list again; "/" jumps to the
+       search box from anywhere on the page, the way list-heavy tools do. */
+    document.addEventListener('keydown', function (e) {
+        var search = e.target.closest ? e.target.closest('form[data-filter-ajax] input[type="search"]') : null;
+
+        if (e.key === 'Escape' && search) {
+            if (search.value === '') return;
+            search.value = '';
+            liveSearch(search.form, search);
+            return;
+        }
+
+        if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            var tag = (e.target.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+            var first = document.querySelector('form[data-filter-ajax] input[type="search"]');
+            if (!first) return;
+            e.preventDefault();
+            first.focus();
+            first.select();
+        }
     });
 
     /* The same list, a different URL: status tabs, chips, Reset, pagination. */
@@ -824,13 +922,179 @@
         document.querySelectorAll('[data-pw-toggle]').forEach(initPasswordToggle);
     }
 
+    /* ---------- land on the first field that failed ------------------------
+       The layout already toasts the first message, but on a long form the
+       field itself can be below the fold, the toast is gone in four seconds,
+       and nothing says where to look. Focus the control the message belongs
+       to, and mark it for screen readers on the way. */
+    function focusFirstError() {
+        /* Guest screens (sign in, register) have no main.content, and a
+           validation summary sits above the fields rather than inside one,
+           so both cases are handled here. */
+        var region = document.querySelector('main.content')
+            || document.querySelector('.auth-card')
+            || document;
+
+        var err = region.querySelector('.error, .field-error, .text-danger, .alert-error li');
+        if (!err) return;
+        /* A closed modal is not on screen; scrolling to it would look broken. */
+        if (err.closest('.modal') && !err.closest('.modal.open')) return;
+
+        var holder = err.closest('.field, .form-row')
+            || err.closest('form')
+            || err.closest('.card-body')
+            || region;
+        var input = holder.querySelector(
+            'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea'
+        );
+        if (!input) return;
+
+        input.setAttribute('aria-invalid', 'true');
+        input.scrollIntoView({ block: 'center' });
+        input.focus({ preventScroll: true });
+    }
+
+    /* ---------- one click, one request -------------------------------------
+       Only the ajax action forms used to disable their button. A plain post -
+       file a complaint, request a certificate, create an account - could be
+       sent twice on a slow connection, and the second copy arrived as a
+       duplicate record. The disabling is deferred by a tick so the browser
+       has already collected the form data (a disabled button is not sent). */
+    document.addEventListener('submit', function (e) {
+        if (e.defaultPrevented) return;
+        var form = e.target;
+        if (!form.matches('form') || form.hasAttribute('data-no-guard')) return;
+
+        setTimeout(function () {
+            Array.prototype.forEach.call(form.querySelectorAll('[type="submit"]'), function (button) {
+                if (button.disabled) return;
+                button.disabled = true;
+                button.classList.add('is-busy');
+                button.setAttribute('aria-busy', 'true');
+            });
+        }, 0);
+    });
+
+    /* Going back restores the page from the browser's cache with those
+       buttons still disabled; undo that or the form looks dead. */
+    window.addEventListener('pageshow', function () {
+        document.querySelectorAll('.btn.is-busy').forEach(function (button) {
+            button.disabled = false;
+            button.classList.remove('is-busy');
+            button.removeAttribute('aria-busy');
+        });
+    });
+
+    /* ---------- long forms: drafts and an accidental-navigation guard ------
+       A complaint narrative or an announcement body takes ten minutes to
+       write on a phone, and one stray back gesture used to throw it away.
+       Every content-area form with a textarea gets a localStorage draft,
+       restored only into fields that are still empty (so an edit form keeps
+       the values from the database) plus a beforeunload prompt while it is
+       dirty. Passwords and file inputs are never stored. */
+    var DRAFT_PREFIX = 'brgy:draft:';
+    var DRAFT_TTL = 7 * 24 * 60 * 60 * 1000;
+
+    function draftKey(form, index) {
+        return DRAFT_PREFIX + location.pathname + '|' + (form.getAttribute('action') || '') + '|' + index;
+    }
+
+    function draftFields(form) {
+        var data = {};
+        Array.prototype.forEach.call(form.elements, function (el) {
+            if (!el.name || el.disabled || el.name.charAt(0) === '_') return;
+            if (['password', 'file', 'submit', 'button', 'checkbox', 'radio', 'hidden', 'reset']
+                .indexOf(el.type) !== -1) return;
+            if (!el.value) return;
+            data[el.name] = el.value;
+        });
+        return data;
+    }
+
+    function readDraft(key) {
+        try {
+            var raw = localStorage.getItem(key);
+            if (!raw) return null;
+            var saved = JSON.parse(raw);
+            if (!saved || !saved.at || !saved.data) return null;
+            if (Date.now() - saved.at > DRAFT_TTL) {
+                localStorage.removeItem(key);
+                return null;
+            }
+            return saved.data;
+        } catch (e) { return null; }
+    }
+
+    function saveDraft(key, form) {
+        var data = draftFields(form);
+        try {
+            if (!Object.keys(data).length) localStorage.removeItem(key);
+            else localStorage.setItem(key, JSON.stringify({ at: Date.now(), data: data }));
+        } catch (e) { /* private mode: nothing to do */ }
+    }
+
+    function initDraft(form, index) {
+        if (form.hasAttribute('data-no-draft')) return;
+        if (!form.querySelector('textarea')) return;
+        if (form.querySelector('input[type="password"], input[type="file"]')) return;
+
+        var key = draftKey(form, index);
+        var timer = null;
+
+        var saved = readDraft(key);
+        if (saved) {
+            var restored = 0;
+            Object.keys(saved).forEach(function (name) {
+                var el = form.elements.namedItem(name);
+                if (!el || el.disabled || typeof el.value !== 'string') return;
+                if (el.value === '' && saved[name]) {
+                    el.value = saved[name];
+                    restored++;
+                }
+            });
+            if (restored) window.toast('Restored your unsaved draft.', 'info');
+        }
+
+        var schedule = function () {
+            form.setAttribute('data-dirty', '1');
+            clearTimeout(timer);
+            timer = setTimeout(function () { saveDraft(key, form); }, 600);
+        };
+
+        form.addEventListener('input', schedule);
+        form.addEventListener('change', schedule);
+
+        /* The server's answer replaces this page - success or a re-render
+           with old() - so the draft has done its job either way. */
+        form.addEventListener('submit', function () {
+            clearTimeout(timer);
+            form.removeAttribute('data-dirty');
+            try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+        });
+    }
+
+    function bootDrafts() {
+        Array.prototype.forEach.call(document.querySelectorAll('main.content form'), initDraft);
+    }
+
+    window.addEventListener('beforeunload', function (e) {
+        var dirty = document.querySelector('main.content form[data-dirty="1"]');
+        if (!dirty) return;
+        e.preventDefault();
+        e.returnValue = '';
+    });
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
             bootPasswordMeters();
             bootPasswordToggles();
+            bootDrafts();
+            focusFirstError();
         });
     } else {
         bootPasswordMeters();
         bootPasswordToggles();
+        bootDrafts();
+        focusFirstError();
     }
 })();

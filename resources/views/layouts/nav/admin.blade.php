@@ -12,7 +12,7 @@
        folded. */
     $cases = request()->routeIs('admin.complaints.*', 'admin.requests.*', 'admin.appointments.*');
     $publishing = request()->routeIs('admin.announcements.*', 'admin.textblast.*', 'admin.events.*', 'admin.jobs.*', 'admin.assistance.*', 'admin.lost-found.*');
-    $managing = request()->routeIs('admin.barangays.*', 'admin.users.*', 'admin.census.*', 'admin.emergency.*');
+    $managing = request()->routeIs('admin.barangays.*', 'admin.users.*', 'admin.census.*', 'admin.emergency.*', 'admin.residents.*');
 @endphp
 
 <nav class="nav">
@@ -57,6 +57,8 @@
             pattern="admin.users.*" />
         <x-nav-item :href="$link('admin.census.index')" label="Census" icon="users"
             pattern="admin.census.*" />
+        <x-nav-item :href="$link('admin.residents.index')" label="Resident lookup" icon="search"
+            pattern="admin.residents.*" />
         <x-nav-item :href="$link('admin.emergency.index')" label="Emergency / DRRM" icon="alert"
             pattern="admin.emergency.*" />
     </x-nav-group>

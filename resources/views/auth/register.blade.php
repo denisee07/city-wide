@@ -22,6 +22,10 @@
 </style>
 @endpush
 
+@push('scripts')
+<script src="{{ asset('js/geolocate.js') }}?v={{ @filemtime(public_path('js/geolocate.js')) }}"></script>
+@endpush
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -104,6 +108,24 @@
     {{-- ============ registration form ============ --}}
     <main class="auth-main">
         <div class="auth-card wide">
+            {{-- Same rule as the portal topbar: go back to the page that sent
+                 the person here when it is a real page on this site, and fall
+                 back to the sign-in screen, which is where registration is
+                 normally entered from. --}}
+            @php
+                $previous = url()->previous();
+                $previousHost = parse_url($previous, PHP_URL_HOST);
+                $previousPath = parse_url($previous, PHP_URL_PATH) ?: '/';
+                $backHref = ($previousHost === request()->getHost()
+                    && $previous !== url()->current()
+                    && $previousPath !== '/')
+                    ? $previous
+                    : route('login');
+            @endphp
+            <a class="auth-back" href="{{ $backHref }}">
+                <x-icon name="arrow-left" size="15" /> Back
+            </a>
+
             <div class="head">
                 <span class="eyebrow">Resident registration</span>
                 <h1>Create your account</h1>
@@ -159,7 +181,10 @@
                                 aria-describedby="reg-barangay-help">
                             <option value="">Choose your barangay…</option>
                             @foreach ($barangays as $barangay)
-                                <option value="{{ $barangay->id }}" @selected((string) old('barangay_id') === (string) $barangay->id)>
+                                <option value="{{ $barangay->id }}"
+                                        data-lat="{{ $barangay->latitude }}"
+                                        data-lng="{{ $barangay->longitude }}"
+                                        @selected((string) old('barangay_id') === (string) $barangay->id)>
                                     {{ $barangay->label }}
                                 </option>
                             @endforeach
@@ -173,16 +198,26 @@
                     </div>
 
                     <div class="field">
-                        <label class="label" for="reg-purok">Purok</label>
-                        <select class="select" id="reg-purok" name="purok">
-                            <option value="">Select your purok</option>
-                            @for ($i = 1; $i <= 7; $i++)
-                                <option value="Purok {{ $i }}" @selected(old('purok') === 'Purok '.$i)>
-                                    Purok {{ $i }}
-                                </option>
-                            @endfor
-                        </select>
-                        @error('purok')
+                        <label class="label" for="reg-location">Location</label>
+                        <div class="geo-field"
+                             data-geolocate
+                             data-barangay="reg-barangay"
+                             data-latitude="reg-latitude"
+                             data-longitude="reg-longitude"
+                             data-status="reg-location-status">
+                            <button type="button" class="btn btn-ghost btn-sm" id="reg-location" data-geolocate-start>
+                                <x-icon name="pin" size="15" /> Use current location
+                            </button>
+                            <input type="hidden" id="reg-latitude" name="latitude" value="{{ old('latitude') }}">
+                            <input type="hidden" id="reg-longitude" name="longitude" value="{{ old('longitude') }}">
+                        </div>
+                        <div class="help" id="reg-location-status" role="status" aria-live="polite">
+                            Only used to set your barangay once. Nothing is tracked afterwards.
+                        </div>
+                        @error('latitude')
+                            <div class="error"><x-icon name="alert" size="13" /> {{ $message }}</div>
+                        @enderror
+                        @error('longitude')
                             <div class="error"><x-icon name="alert" size="13" /> {{ $message }}</div>
                         @enderror
                     </div>

@@ -42,6 +42,10 @@
         Object.keys(DEFAULTS).forEach(function (k) {
             state[k] = (typeof saved[k] === 'string' && saved[k] !== '') ? saved[k] : DEFAULTS[k];
         });
+        /* Tap targets used to be a one-way radio that stored "large". It is a
+           checkbox now, so fold the old value in instead of leaving the
+           attribute set while the box reads as unchecked. */
+        if (state.targets === 'large') state.targets = 'on';
         return state;
     }
 

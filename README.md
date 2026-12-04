@@ -9,6 +9,8 @@ The system has exactly **two interfaces**: a **Resident** portal and a **City
 Administrator** console. Each has its own dashboard, its own sidebar and its own
 routes.
 
+See [CHANGELOG.md](CHANGELOG.md) for the changes in the current round of work.
+
 
 ## Requirements
 

@@ -7,7 +7,12 @@
 @section('content')
     <div class="page-head">
         <div><span class="eyebrow">Reports</span><h1>Resident registration list</h1></div>
-        <button onclick="window.print()" class="btn btn-primary">Print / Save PDF</button>
+        <div class="page-head-actions">
+            <a href="{{ route('admin.reports.export', ['report' => 'residents'] + request()->query()) }}" class="btn btn-ghost">
+                <x-icon name="download" size="16" /> Download CSV
+            </a>
+            <button onclick="window.print()" class="btn btn-primary">Print / Save PDF</button>
+        </div>
     </div>
 
     <section class="card" style="padding: 1.5rem;">

@@ -1,7 +1,7 @@
-@php $portal = 'admin'; @endphp
+﻿@php $portal = 'admin'; @endphp
 @extends('layouts.portal')
 
-@section('title', 'Scan attendance — '.config('app.name'))
+@section('title', 'Scan attendance â€” '.config('app.name'))
 @section('topbar-title', 'Events')
 
 @section('content')
@@ -13,8 +13,9 @@
     <section class="card" style="max-width:600px">
         <form method="POST" action="{{ route('admin.events.scan.verify') }}">
             @csrf
-            <div class="field"><label>QR code value</label><input type="text" name="code" class="input" value="{{ old('code') }}" autofocus></div>
+            <div class="field"><label>QR code value</label><input id="code" type="text" name="code" class="input" value="{{ old('code') }}" autofocus></div>
             @error('code')<p class="text-danger small">{{ $message }}</p>@enderror
+            @include('partials.qr-scanner', ['input' => 'code', 'submit' => true])
             <button type="submit" class="btn btn-primary">Verify</button>
         </form>
     </section>
@@ -39,3 +40,7 @@
         </section>
     @endisset
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/qr-scan.js') }}?v={{ @filemtime(public_path('js/qr-scan.js')) }}"></script>
+@endpush

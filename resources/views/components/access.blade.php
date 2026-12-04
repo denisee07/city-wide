@@ -70,7 +70,7 @@
             <legend>Links &amp; buttons</legend>
             <div class="access-opts">
                 <label><input type="checkbox" data-access-key="links" value="on"><span>Underline links</span></label>
-                <label><input type="radio" name="{{$id}}-targets" data-access-key="targets" value="large"><span>Bigger tap targets</span></label>
+                <label><input type="checkbox" data-access-key="targets" value="on"><span>Bigger tap targets</span></label>
             </div>
         </fieldset>
 

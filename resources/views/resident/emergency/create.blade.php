@@ -10,6 +10,8 @@
         <a href="{{ route('resident.emergency.index') }}" class="btn btn-ghost">My reports</a>
     </div>
 
+    @include('partials.form-errors')
+
     <section class="card" style="max-width:760px">
         <form method="POST" action="{{ route('resident.emergency.store') }}" enctype="multipart/form-data">
             @csrf

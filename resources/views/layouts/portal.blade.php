@@ -8,6 +8,11 @@
 </head>
 <body>
 
+{{-- Keyboard users land here first: the console has twenty-odd sidebar rows
+     before the page itself, so skipping them is the difference between two
+     tabs and thirty. It is only visible while focused. --}}
+<a class="skip-link" href="#main">Skip to content</a>
+
 <div class="shell">
 
     {{-- ============ sidebar ============ --}}
@@ -34,7 +39,27 @@
                 <x-icon name="menu" size="20" />
             </button>
 
-            <div class="relative grow" style="min-width:0">
+            {{-- One back control for every screen. It returns to the page the
+                 person came from when that is a real page on this site, and
+                 otherwise falls back to the portal dashboard, so it never
+                 dead-ends on a deep link. --}}
+            @unless (request()->routeIs('*.dashboard'))
+                @php
+                    $previous = url()->previous();
+                    $previousHost = parse_url($previous, PHP_URL_HOST);
+                    $previousPath = parse_url($previous, PHP_URL_PATH) ?: '/';
+                    $backHref = ($previousHost === request()->getHost()
+                        && $previous !== url()->current()
+                        && $previousPath !== '/')
+                        ? $previous
+                        : route($portal === 'admin' ? 'admin.dashboard' : 'resident.dashboard');
+                @endphp
+                <a class="topbar-back" href="{{ $backHref }}" title="Go back" aria-label="Go back">
+                    <x-icon name="arrow-left" size="18" />
+                </a>
+            @endunless
+
+            <div class="relative grow">
                 <div class="topbar-crumb">{{ $portal === 'admin' ? 'Barangay administration' : 'Resident services' }}</div>
                 <div class="topbar-title">@yield('topbar-title', 'Dashboard')</div>
             </div>
@@ -127,7 +152,7 @@
             </form>
         </header>
 
-        <main class="content">
+        <main class="content" id="main" tabindex="-1">
             @if (session('success'))
                 <div data-flash="{{ session('success') }}" data-flash-type="success" hidden></div>
             @endif

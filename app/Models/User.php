@@ -23,6 +23,8 @@ class User extends Authenticatable
         'phone',
         'purok',
         'address',
+        'latitude',
+        'longitude',
         'birth_date',
         'avatar',
         'bio',
@@ -39,7 +41,26 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'birth_date' => 'date',
+            'latitude' => 'double',
+            'longitude' => 'double',
         ];
+    }
+
+    /**
+     * Every resident gets a QR identity the moment the row exists.
+     *
+     * The code used to be written after registration only, so seeded and
+     * imported residents had a blank "My QR Code" page. Issuing it here means
+     * any creation path — registration, seeder, factory, admin import — ends
+     * up with a unique code, not just the one that remembered to ask.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            if ($user->role === 'resident' && blank($user->qr_code)) {
+                $user->qr_code = self::newQrCode();
+            }
+        });
     }
 
     /* ------------------------------------------------------------------ */
@@ -104,6 +125,42 @@ class User extends Authenticatable
     public function homeBarangayId(): ?int
     {
         return $this->isOfficial() ? $this->barangay_id : null;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Resident QR identity                                                */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * A code no other row holds.
+     *
+     * 80 random bits as upper-case hex, prefixed so a scan is recognisable as
+     * a resident identity. The unique index on users.qr_code is the real
+     * guarantee; the lookup only avoids handing the database a collision.
+     */
+    public static function newQrCode(): string
+    {
+        do {
+            $code = 'RES-'.strtoupper(bin2hex(random_bytes(10)));
+        } while (static::query()->where('qr_code', $code)->exists());
+
+        return $code;
+    }
+
+    /**
+     * Issue and persist a code for an account that has none.
+     *
+     * Rows that predate automatic issuance (seed data, imports) heal the
+     * first time they are looked at, so a blank card cannot linger.
+     */
+    public function ensureQrCode(): string
+    {
+        if (blank($this->qr_code)) {
+            $this->qr_code = static::newQrCode();
+            $this->saveQuietly();
+        }
+
+        return $this->qr_code;
     }
 
     /* ------------------------------------------------------------------ */

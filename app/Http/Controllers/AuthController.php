@@ -57,6 +57,8 @@ class AuthController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'purok' => ['nullable', 'string', 'max:80'],
             'address' => ['nullable', 'string', 'max:190'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'birth_date' => ['nullable', 'date', 'before:today'],
             'terms' => ['accepted'],
             'password' => PasswordPolicy::requiredRules($request),
@@ -77,10 +79,10 @@ class AuthController extends Controller
             'phone' => $data['phone'] ?? null,
             'purok' => $data['purok'] ?? null,
             'address' => $data['address'] ?? null,
+            'latitude' => $data['latitude'] ?? null,
+            'longitude' => $data['longitude'] ?? null,
             'birth_date' => $data['birth_date'] ?? null,
         ]);
-
-        $user->update(['qr_code' => 'RES-'.$user->id.'-'.bin2hex(random_bytes(8))]);
 
         Auth::login($user);
         $request->session()->regenerate();

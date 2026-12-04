@@ -188,6 +188,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:official'])->g
     Route::patch('users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
     Route::delete('users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
 
+    /* "Who is this?" rather than "is this person on a list?" - the roster is
+       the right place to stand when answering that. */
+    Route::get('residents', [Admin\ResidentLookupController::class, 'index'])->name('residents.index');
+    Route::get('residents/{resident}', [Admin\ResidentLookupController::class, 'show'])->name('residents.show');
+
     Route::get('map', [Admin\MapController::class, 'index'])->name('map.index');
 
     Route::get('settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
@@ -250,4 +255,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:official'])->g
     Route::get('reports/beneficiaries', [Admin\ReportController::class, 'beneficiaries'])->name('reports.beneficiaries');
     Route::get('reports/attendance', [Admin\ReportController::class, 'attendance'])->name('reports.attendance');
     Route::get('reports/emergency', [Admin\ReportController::class, 'emergency'])->name('reports.emergency');
+
+    Route::get('reports/{report}/export', [Admin\ReportController::class, 'export'])
+        ->whereIn('report', ['census', 'residents', 'beneficiaries', 'attendance', 'emergency'])
+        ->name('reports.export');
 });
