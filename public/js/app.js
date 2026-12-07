@@ -223,13 +223,17 @@
 
         document.querySelectorAll('.nav-group').forEach(function (g, i) {
             var id = g.getAttribute('data-nav-group');
-            /* Two rules beat everything else: the section holding the page you
-               are on is always open, and on a first visit - before anyone has
-               clicked a heading - the first section opens too, so the panel
-               reads as a menu rather than a row of closed folders. That is
-               also what keeps Complaints and the map from looking removed.
-               After that, the officer's own choices win. */
-            var open = id === current || (stored === null ? i === 0 : stored.indexOf(id) !== -1);
+            /* The section holding the page you are on is always open, and on a
+               first visit - before anyone has clicked a heading - the first
+               section opens too, so the panel reads as a menu rather than a
+               row of closed folders. After that, every section you opened
+               yourself stays open until you close it, on this page and the
+               next one: the active section is only *forced* open, it never
+               replaces what was remembered. It used to, which is why opening
+               one section and then clicking a link in another closed the
+               first one unasked. */
+            var remembered = stored === null ? i === 0 : stored.indexOf(id) !== -1;
+            var open = id === current || remembered;
             g.classList.toggle('open', open);
             var toggle = g.querySelector('[data-nav-toggle]');
             if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -237,10 +241,13 @@
     }
 
     function persistGroups() {
-        var current = activeGroup();
+        /* Save the panel exactly as it is on screen. This used to drop the
+           group holding the current page on the theory that it reopens by
+           itself - but that meant "expand Cases & Requests, click something
+           in Publishing" threw Cases away, while Publishing survived. Two
+           sections that look the same behaved differently. */
         var open = Array.prototype.slice.call(document.querySelectorAll('.nav-group.open'))
-            .map(function (g) { return g.getAttribute('data-nav-group'); })
-            .filter(function (id) { return id !== current; });
+            .map(function (g) { return g.getAttribute('data-nav-group'); });
         store(PREF_GROUPS, JSON.stringify(open));
     }
 
@@ -253,6 +260,15 @@
         group.classList.toggle('open', open);
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         persistGroups();
+    });
+
+    /* Leaving the page saves what is on screen, so a section that was opened
+       by being the current one is not silently forgotten on the way out.
+       Pages without a sidebar (the landing page, sign-in) are skipped: they
+       have no groups, and saving an empty list there would wipe the layout
+       every time somebody signs in. */
+    window.addEventListener('pagehide', function () {
+        if (document.querySelector('.nav-group')) persistGroups();
     });
 
     /* ---------- modals ---------- */
