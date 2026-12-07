@@ -23,10 +23,10 @@
 
     <div class="toolbar">
         <span class="small dim">Category</span>
-        <a href="{{ route('resident.announcements.index') }}" class="chip {{ $category === '' ? 'active' : '' }}">All</a>
+        <a href="{{ route('resident.announcements.index') }}" class="chip {{ $category === '' ? 'active' : '' }}" aria-current="{{ $category === '' ? 'page' : 'false' }}">All</a>
         @foreach ($categories as $item)
             <a href="{{ route('resident.announcements.index', ['category' => $item]) }}"
-               class="chip {{ $category === $item ? 'active' : '' }}">{{ $categoryLabel($item) }}</a>
+               class="chip {{ $category === $item ? 'active' : '' }}" aria-current="{{ $category === $item ? 'page' : 'false' }}">{{ $categoryLabel($item) }}</a>
         @endforeach
     </div>
 

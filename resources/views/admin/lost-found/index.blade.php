@@ -34,7 +34,7 @@
                 @foreach ($chips as $key => $label)
                     {{-- ListFilters keeps the search term when a chip is picked. --}}
                     <a href="{{ route('admin.lost-found.index', \App\Support\ListFilters::with('status', $key === 'all' ? null : $key)) }}"
-                        class="chip {{ $active === $key ? 'active' : '' }}">
+                        class="chip {{ $active === $key ? 'active' : '' }}" aria-current="{{ $active === $key ? 'page' : 'false' }}">
                         {{ $label }}
                         <span class="tiny dim">{{ $counts[$key] }}</span>
                     </a>
@@ -73,12 +73,12 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Item</th>
-                            <th>Category</th>
-                            <th>Where / when</th>
-                            <th>Reported by</th>
-                            <th>Quick status</th>
-                            <th></th>
+                            <th scope="col">Item</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Where / when</th>
+                            <th scope="col">Reported by</th>
+                            <th scope="col">Quick status</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

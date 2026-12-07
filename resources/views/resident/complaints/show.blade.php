@@ -20,12 +20,7 @@
     'medium' => 'badge-blue',
     default => 'badge-neutral',
 })
-@php($stepsOn = (int) match ($complaint->status) {
-    'in_progress', 'on_hold' => 2,
-    'resolved' => 3,
-    'closed' => 4,
-    default => 1,
-})
+@php($stepsOn = \App\Enums\ComplaintStatus::stepFor($complaint->status))
 @php($hasPins = $complaint->latitude !== null && $complaint->longitude !== null)
 
 @section('content')
@@ -197,8 +192,8 @@
                     <div class="card-body">
                         <div class="map-wrap short" id="complaint-map"></div>
                         <div class="map-legend">
-                            <span><i style="background:#22d3ee"></i> Complaint pin</span>
-                            <span><i style="background:#8b5cf6"></i> Barangay centre</span>
+                            <span><i style="background:var(--primary)"></i> Complaint pin</span>
+                            <span><i style="background:var(--accent)"></i> Barangay centre</span>
                         </div>
                     </div>
                 </div>
@@ -243,11 +238,12 @@
         }).addTo(map);
 
         if (hasCoords) {
+            var pin = window.cssVar('--primary', '#22d3ee');
             L.circleMarker([Number(data.lat), Number(data.lng)], {
                 radius: 9,
-                color: '#22d3ee',
+                color: pin,
                 weight: 3,
-                fillColor: '#22d3ee',
+                fillColor: pin,
                 fillOpacity: 0.35
             }).addTo(map).bindPopup(
                 '<strong>' + data.title + '</strong><br>' +

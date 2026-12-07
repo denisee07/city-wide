@@ -8,8 +8,8 @@
 
 @section('content')
     @php
-        $statusBadge = \App\Http\Controllers\Admin\ComplaintController::STATUS_BADGES;
-        $statusLabels = \App\Http\Controllers\Admin\ComplaintController::STATUSES;
+        $statusBadge = \App\Enums\ComplaintStatus::badges();
+        $statusLabels = \App\Enums\ComplaintStatus::options();
         $priorityBadge = \App\Http\Controllers\Admin\ComplaintController::PRIORITY_BADGES;
         $priorityLabels = \App\Http\Controllers\Admin\ComplaintController::PRIORITIES;
         $categories = \App\Http\Controllers\Admin\ComplaintController::CATEGORIES;
@@ -42,11 +42,11 @@
          ListFilters carries the other choices (and the barangay drill-down)
          across a tab change, which until now reset everything to "All". --}}
     <div class="tabs">
-        <a href="{{ route('admin.complaints.index', \App\Support\ListFilters::with('status', null)) }}" class="tab {{ ! $currentStatus ? 'active' : '' }}">
+        <a href="{{ route('admin.complaints.index', \App\Support\ListFilters::with('status', null)) }}" class="tab {{ ! $currentStatus ? 'active' : '' }}" aria-current="{{ ! $currentStatus ? 'page' : 'false' }}">
             All <span class="count">{{ $complaints->total() }}</span>
         </a>
         @foreach ($statusLabels as $key => $label)
-            <a href="{{ route('admin.complaints.index', \App\Support\ListFilters::with('status', $key)) }}" class="tab {{ $currentStatus === $key ? 'active' : '' }}">
+            <a href="{{ route('admin.complaints.index', \App\Support\ListFilters::with('status', $key)) }}" class="tab {{ $currentStatus === $key ? 'active' : '' }}" aria-current="{{ $currentStatus === $key ? 'page' : 'false' }}">
                 {{ $label }} <span class="count">{{ $counts[$key] ?? 0 }}</span>
             </a>
         @endforeach
@@ -103,13 +103,13 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Reference</th>
-                            <th>Complaint</th>
-                            <th>Category</th>
-                            <th>Priority</th>
-                            <th>Status</th>
-                            <th>Filed</th>
-                            <th>Assigned</th>
+                            <th scope="col">Reference</th>
+                            <th scope="col">Complaint</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Priority</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Filed</th>
+                            <th scope="col">Assigned</th>
                         </tr>
                     </thead>
                     <tbody>

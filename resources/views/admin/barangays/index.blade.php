@@ -54,14 +54,14 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Barangay</th>
-                        <th>Open cases</th>
-                        <th>Urgent</th>
-                        <th>Docs</th>
-                        <th>Appointments</th>
-                        <th>Queue</th>
-                        <th>Residents</th>
-                        <th></th>
+                        <th scope="col">Barangay</th>
+                        <th scope="col">Open cases</th>
+                        <th scope="col">Urgent</th>
+                        <th scope="col">Docs</th>
+                        <th scope="col">Appointments</th>
+                        <th scope="col">Queue</th>
+                        <th scope="col">Residents</th>
+                        <th scope="col"></th>
                     </tr>
                 </thead>
                 <tbody>

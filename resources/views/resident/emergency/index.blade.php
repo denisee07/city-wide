@@ -16,7 +16,7 @@
         @else
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>Reference</th><th>Category</th><th>Location</th><th>Status</th><th>Filed</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Reference</th><th scope="col">Category</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col">Filed</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach ($reports as $r)
                             <tr>

@@ -24,11 +24,11 @@
     {{-- ListFilters keeps the search box, the barangay drill-down and any other
          choice intact when a tab is pressed; it used to reset them to "All". --}}
     <div class="tabs">
-        <a href="{{ route('admin.appointments.index', \App\Support\ListFilters::with('status', null)) }}" class="tab {{ ! $currentStatus ? 'active' : '' }}">
+        <a href="{{ route('admin.appointments.index', \App\Support\ListFilters::with('status', null)) }}" class="tab {{ ! $currentStatus ? 'active' : '' }}" aria-current="{{ ! $currentStatus ? 'page' : 'false' }}">
             All <span class="count">{{ $counts->sum() }}</span>
         </a>
         @foreach ($statuses as $key => $label)
-            <a href="{{ route('admin.appointments.index', \App\Support\ListFilters::with('status', $key)) }}" class="tab {{ $currentStatus === $key ? 'active' : '' }}">
+            <a href="{{ route('admin.appointments.index', \App\Support\ListFilters::with('status', $key)) }}" class="tab {{ $currentStatus === $key ? 'active' : '' }}" aria-current="{{ $currentStatus === $key ? 'page' : 'false' }}">
                 {{ $label }} <span class="count">{{ $counts[$key] ?? 0 }}</span>
             </a>
         @endforeach
@@ -80,13 +80,13 @@
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th>Slot</th>
-                                    <th>Reference</th>
-                                    <th>Subject</th>
-                                    <th>Resident</th>
-                                    <th>Status</th>
-                                    <th>Processed by</th>
-                                    <th></th>
+                                    <th scope="col">Slot</th>
+                                    <th scope="col">Reference</th>
+                                    <th scope="col">Subject</th>
+                                    <th scope="col">Resident</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Processed by</th>
+                                    <th scope="col"></th>
                                 </tr>
                             </thead>
                             <tbody>

@@ -279,9 +279,9 @@
             <table class="table compare">
                 <thead>
                     <tr>
-                        <th>Capability</th>
-                        <th class="center">Resident portal</th>
-                        <th class="center">Officials console</th>
+                        <th scope="col">Capability</th>
+                        <th scope="col" class="center">Resident portal</th>
+                        <th scope="col" class="center">Officials console</th>
                     </tr>
                 </thead>
                 <tbody>

@@ -65,7 +65,7 @@ class DashboardController extends Controller
             'isFirstVisit' => $isFirstVisit,
             'announcements' => Announcement::published()->limit(5)->get(),
             'complaints' => Complaint::mine($id)->latest()->limit(3)->get(),
-            'statuses' => ComplaintController::STATUSES,
+            'statuses' => \App\Enums\ComplaintStatus::options(),
             'categories' => ComplaintController::CATEGORIES,
             'barangay' => $barangay,
         ]);

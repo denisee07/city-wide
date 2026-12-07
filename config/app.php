@@ -17,6 +17,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Web installer key
+    |--------------------------------------------------------------------------
+    |
+    | Unlocks /install/{key} on hosts with no shell. It is read through
+    | config() and never env(): this application runs with config:cache (see
+    | README), and once the config is cached every env() call outside config/
+    | returns null - which would 404 the installer on exactly the host it was
+    | written for.
+    |
+    */
+
+    'install_key' => env('INSTALL_KEY'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

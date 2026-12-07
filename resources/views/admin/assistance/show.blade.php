@@ -68,7 +68,7 @@
             <h3 style="margin-top:1rem">Beneficiaries ({{ $program->beneficiaries->count() }})</h3>
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>Resident</th><th>Reference</th><th>Status</th><th>QR</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Resident</th><th scope="col">Reference</th><th scope="col">Status</th><th scope="col">QR</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach ($program->beneficiaries as $b)
                             <tr>

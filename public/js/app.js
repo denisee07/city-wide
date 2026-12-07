@@ -146,6 +146,52 @@
         });
     });
 
+    /* ---------- public site menu ----------
+       Guest pages only. The header's links collapse behind one control under
+       720px instead of wrapping into five rows above the hero. Everything
+       here is progressive: without JS the links simply stay visible, which
+       is what the stylesheet alone would do. */
+    (function () {
+        var btn = document.querySelector('[data-site-menu]');
+        if (!btn) return;
+
+        var nav = btn.closest('.site-nav');
+        var panel = nav && nav.querySelector('.links');
+        if (!nav || !panel) return;
+
+        function set(open) {
+            nav.classList.toggle('menu-open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            set(!nav.classList.contains('menu-open'));
+        });
+
+        /* Picking a destination closes the menu; so does tapping away from
+           it, or pressing Escape - the same habits the sidebar has. */
+        panel.addEventListener('click', function (e) {
+            if (e.target.closest('a')) set(false);
+        });
+
+        document.addEventListener('click', function (e) {
+            if (nav.classList.contains('menu-open') && !nav.contains(e.target)) set(false);
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || !nav.classList.contains('menu-open')) return;
+            set(false);
+            btn.focus();
+        });
+
+        /* Widening the window must not leave the panel marked open. */
+        var wide = window.matchMedia('(min-width: 721px)');
+        var onWide = function () { if (wide.matches) set(false); };
+        if (wide.addEventListener) wide.addEventListener('change', onWide);
+        else if (wide.addListener) wide.addListener(onWide);
+    })();
+
     /* Resizing across the breakpoint re-applies that shape rather than
        leaving the panel in a state that belongs to the other one. */
     var onShape = function () { initSidebar(); };
@@ -669,6 +715,16 @@
         tick();
         setInterval(tick, 1000);
     });
+
+    /* ---------- design tokens, resolved ----------------------------------
+       Leaflet paints concrete colours onto SVG attributes, so a CSS variable
+       cannot be handed to it directly. Pass the token name and get whatever
+       the current theme (including the contrast and terminal ones) resolves
+       to; re-read per render so a theme switch recolours the pins too. */
+    window.cssVar = function (name, fallback) {
+        var value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return value || fallback || '';
+    };
 
     /* ---------- auto-refresh a block from a JSON endpoint ---------- */
     window.pollUrl = function (url, handler, interval) {

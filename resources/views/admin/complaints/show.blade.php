@@ -8,8 +8,8 @@
 
 @section('content')
     @php
-        $statusBadge = \App\Http\Controllers\Admin\ComplaintController::STATUS_BADGES;
-        $statusLabels = \App\Http\Controllers\Admin\ComplaintController::STATUSES;
+        $statusBadge = \App\Enums\ComplaintStatus::badges();
+        $statusLabels = \App\Enums\ComplaintStatus::options();
         $priorityBadge = \App\Http\Controllers\Admin\ComplaintController::PRIORITY_BADGES;
         $priorityLabels = \App\Http\Controllers\Admin\ComplaintController::PRIORITIES;
         $categories = \App\Http\Controllers\Admin\ComplaintController::CATEGORIES;
@@ -34,7 +34,7 @@
         </div>
         <div class="row">
             {{-- Rewritten in place after an ajax status save; see ComplaintController. --}}
-        <span class="row" data-case-badges>
+        <span class="row" data-case-badges aria-live="polite">
             @include('admin.complaints.partials.case-badges')
         </span>
         <a href="{{ route('admin.complaints.index') }}" class="btn btn-ghost">
@@ -60,7 +60,7 @@
 
                     <hr class="divider">
 
-                    <div class="detail-list" id="caseFacts">
+                    <div class="detail-list" id="caseFacts" aria-live="polite">
                         @include('admin.complaints.partials.case-facts')
                     </div>
 
@@ -138,7 +138,7 @@
             </section>
 
             {{-- tracker --}}
-            <section class="card" id="caseTracker">
+            <section class="card" id="caseTracker" aria-live="polite">
                 @include('admin.complaints.partials.tracker')
             </section>
         </div>
@@ -229,7 +229,7 @@
                             data-lat="{{ $complaint->latitude }}" data-lng="{{ $complaint->longitude }}"
                             data-title="{{ $complaint->title }}" data-location="{{ $complaint->location }}"></div>
                         <div class="map-legend">
-                            <span><i style="background:#22d3ee"></i>{{ $complaint->location }}</span>
+                            <span><i style="background:var(--primary)"></i>{{ $complaint->location }}</span>
                         </div>
                     </div>
                 </section>
@@ -274,11 +274,15 @@
                         attribution: '&copy; OpenStreetMap contributors'
                     }).addTo(map);
 
+                    /* Same token as the legend swatch beside the map, so the
+                       pin and the label can never drift apart. */
+                    var pin = window.cssVar('--primary', '#22d3ee');
+
                     L.circleMarker([lat, lng], {
                         radius: 11,
-                        color: '#22d3ee',
+                        color: pin,
                         weight: 3,
-                        fillColor: '#22d3ee',
+                        fillColor: pin,
                         fillOpacity: .35
                     }).addTo(map).bindPopup(popup);
                 });

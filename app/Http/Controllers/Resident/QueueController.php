@@ -55,8 +55,7 @@ class QueueController extends Controller
             return back()->with('error', 'You already hold ticket '.$existing->ticket_no.' for today. Wait to be served before taking another.');
         }
 
-        $ticket = QueueTicket::create([
-            'ticket_no' => QueueTicket::nextNumber(today()->toDateString()),
+        $ticket = QueueTicket::issue([
             'user_id' => $request->user()->id,
             // Duplicated from the resident on purpose: the admin board filters
             // on a single column, and a walk-in slip has no user_id to join on.

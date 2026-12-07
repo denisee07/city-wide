@@ -31,11 +31,11 @@
     </div>
 
     <div class="tabs">
-        <a href="{{ $tabUrl('') }}" class="tab {{ $status === '' ? 'active' : '' }}">
+        <a href="{{ $tabUrl('') }}" class="tab {{ $status === '' ? 'active' : '' }}" aria-current="{{ $status === '' ? 'page' : 'false' }}">
             All <span class="count">{{ $counts['all'] }}</span>
         </a>
         @foreach ($statuses as $key => $label)
-            <a href="{{ $tabUrl($key) }}" class="tab {{ $status === $key ? 'active' : '' }}">
+            <a href="{{ $tabUrl($key) }}" class="tab {{ $status === $key ? 'active' : '' }}" aria-current="{{ $status === $key ? 'page' : 'false' }}">
                 {{ $label }} <span class="count">{{ $counts[$key] ?? 0 }}</span>
             </a>
         @endforeach
@@ -56,12 +56,12 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Reference</th>
-                            <th>Subject</th>
-                            <th>Office</th>
-                            <th>Schedule</th>
-                            <th>Status</th>
-                            <th class="right">Action</th>
+                            <th scope="col">Reference</th>
+                            <th scope="col">Subject</th>
+                            <th scope="col">Office</th>
+                            <th scope="col">Schedule</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="right">Action</th>
                         </tr>
                     </thead>
                     <tbody>

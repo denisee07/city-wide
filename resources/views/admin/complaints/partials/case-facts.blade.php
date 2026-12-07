@@ -13,7 +13,7 @@
         <button type="button" class="btn btn-sm btn-ghost" data-copy="{{ $complaint->reference_no }}">Copy</button>
     </dd>
 </div>
-<div class="d"><dt>Status</dt><dd><span class="badge {{ \App\Http\Controllers\Admin\ComplaintController::STATUS_BADGES[$complaint->status] ?? 'badge-neutral' }}">{{ \App\Http\Controllers\Admin\ComplaintController::STATUSES[$complaint->status] ?? $complaint->status }}</span></dd></div>
+<div class="d"><dt>Status</dt><dd><span class="badge {{ \App\Enums\ComplaintStatus::badgeFor($complaint->status) }}">{{ \App\Enums\ComplaintStatus::labelFor($complaint->status) }}</span></dd></div>
 <div class="d"><dt>Priority</dt><dd><span class="badge {{ \App\Http\Controllers\Admin\ComplaintController::PRIORITY_BADGES[$complaint->priority] ?? 'badge-neutral' }}">{{ \App\Http\Controllers\Admin\ComplaintController::PRIORITIES[$complaint->priority] ?? $complaint->priority }}</span></dd></div>
 <div class="d">
     <dt>Handler</dt>

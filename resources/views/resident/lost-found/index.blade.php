@@ -32,13 +32,13 @@
     </div>
 
     <div class="tabs">
-        <a href="{{ $tabUrl('') }}" class="tab {{ $status === '' ? 'active' : '' }}">
+        <a href="{{ $tabUrl('') }}" class="tab {{ $status === '' ? 'active' : '' }}" aria-current="{{ $status === '' ? 'page' : 'false' }}">
             All <span class="count">{{ $counts['all'] }}</span>
         </a>
-        <a href="{{ $tabUrl('lost') }}" class="tab {{ $status === 'lost' ? 'active' : '' }}">
+        <a href="{{ $tabUrl('lost') }}" class="tab {{ $status === 'lost' ? 'active' : '' }}" aria-current="{{ $status === 'lost' ? 'page' : 'false' }}">
             Lost <span class="count">{{ $counts['lost'] }}</span>
         </a>
-        <a href="{{ $tabUrl('found') }}" class="tab {{ $status === 'found' ? 'active' : '' }}">
+        <a href="{{ $tabUrl('found') }}" class="tab {{ $status === 'found' ? 'active' : '' }}" aria-current="{{ $status === 'found' ? 'page' : 'false' }}">
             Found <span class="count">{{ $counts['found'] }}</span>
         </a>
     </div>

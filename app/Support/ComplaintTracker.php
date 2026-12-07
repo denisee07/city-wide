@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\ComplaintStatus;
 use App\Models\Complaint;
 
 /**
@@ -18,13 +19,11 @@ class ComplaintTracker
      */
     public static function events(Complaint $complaint): \Illuminate\Support\Collection
     {
-        $labels = \App\Http\Controllers\Admin\ComplaintController::STATUSES;
-
         $events = collect([
             [
                 'title' => 'Complaint filed',
                 'status' => 'received',
-                'label' => 'Received',
+                'label' => ComplaintStatus::Received->label(),
                 'note' => \Illuminate\Support\Str::limit($complaint->description, 420),
                 'author' => $complaint->resident?->name ?? 'Resident',
                 'at' => $complaint->created_at,
@@ -35,7 +34,7 @@ class ComplaintTracker
             $events->push([
                 'title' => $update->title ?: 'Case updated',
                 'status' => $update->status,
-                'label' => $labels[$update->status] ?? ucfirst(str_replace('_', ' ', $update->status)),
+                'label' => ComplaintStatus::labelFor($update->status),
                 'note' => $update->note,
                 'author' => $update->author?->name ?? 'Barangay office',
                 'at' => $update->created_at,

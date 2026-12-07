@@ -39,16 +39,16 @@
        could disagree with the tab that was visibly active. ListFilters carries
        the search term and the barangay drill-down across a tab change. --}}
     <div class="tabs">
-        <a href="{{ route('admin.users.index', \App\Support\ListFilters::with('role', null)) }}" class="tab {{ ! $currentRole && ! $currentStatus ? 'active' : '' }}">
+        <a href="{{ route('admin.users.index', \App\Support\ListFilters::with('role', null)) }}" class="tab {{ ! $currentRole && ! $currentStatus ? 'active' : '' }}" aria-current="{{ ! $currentRole && ! $currentStatus ? 'page' : 'false' }}">
             Everyone <span class="count">{{ $counts['all'] }}</span>
         </a>
-        <a href="{{ route('admin.users.index', \App\Support\ListFilters::with('role', 'resident')) }}" class="tab {{ $currentRole === 'resident' ? 'active' : '' }}">
+        <a href="{{ route('admin.users.index', \App\Support\ListFilters::with('role', 'resident')) }}" class="tab {{ $currentRole === 'resident' ? 'active' : '' }}" aria-current="{{ $currentRole === 'resident' ? 'page' : 'false' }}">
             Residents <span class="count">{{ $counts['resident'] }}</span>
         </a>
-        <a href="{{ route('admin.users.index', \App\Support\ListFilters::with('role', 'city_admin')) }}" class="tab {{ $currentRole === 'city_admin' ? 'active' : '' }}">
+        <a href="{{ route('admin.users.index', \App\Support\ListFilters::with('role', 'city_admin')) }}" class="tab {{ $currentRole === 'city_admin' ? 'active' : '' }}" aria-current="{{ $currentRole === 'city_admin' ? 'page' : 'false' }}">
             City administrators <span class="count">{{ $counts['city_admin'] }}</span>
         </a>
-        <a href="{{ route('admin.users.index', \App\Support\ListFilters::with('status', 'suspended')) }}" class="tab {{ $currentStatus === 'suspended' ? 'active' : '' }}">
+        <a href="{{ route('admin.users.index', \App\Support\ListFilters::with('status', 'suspended')) }}" class="tab {{ $currentStatus === 'suspended' ? 'active' : '' }}" aria-current="{{ $currentStatus === 'suspended' ? 'page' : 'false' }}">
             Suspended <span class="count">{{ $counts['suspended'] }}</span>
         </a>
     </div>
@@ -86,12 +86,12 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Account</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                            <th>Registered</th>
-                            <th>Caseload</th>
-                            <th></th>
+                            <th scope="col">Account</th>
+                            <th scope="col">Role</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Registered</th>
+                            <th scope="col">Caseload</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

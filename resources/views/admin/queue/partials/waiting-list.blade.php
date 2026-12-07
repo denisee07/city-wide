@@ -10,10 +10,10 @@
                                 {{ $ticket->name_on_ticket }}
                                 <span class="tiny dim">
                                     · {{ $ticket->serviceName() }}
-                                    · #{{ $ticket->positionInLine() }} in line
+                                    · #{{ $line[$ticket->id]['position'] ?? 0 }} in line
                                 </span>
                             </span>
-                            <span class="tiny dim nowrap">~{{ $ticket->waitMinutes() }} min</span>
+                            <span class="tiny dim nowrap">~{{ $line[$ticket->id]['wait'] ?? 0 }} min</span>
 
                             <span class="row shrink-0" style="gap:.35rem">
                                 @foreach ($actions['waiting'] as $action)

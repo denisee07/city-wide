@@ -61,11 +61,11 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Resident</th>
-                            <th>Barangay</th>
-                            <th>Contact</th>
-                            <th>On file</th>
-                            <th></th>
+                            <th scope="col">Resident</th>
+                            <th scope="col">Barangay</th>
+                            <th scope="col">Contact</th>
+                            <th scope="col">On file</th>
+                            <th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>

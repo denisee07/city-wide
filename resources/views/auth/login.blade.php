@@ -45,7 +45,7 @@
     <aside class="auth-aside">
         <div>
             <a href="{{ route('home') }}" class="aside-brand">
-                <span class="brand-mark" style="width:38px;height:38px;font-size:.9rem;border-radius:11px">BS</span>
+                <x-brand-mark :size="38" :radius="11" />
                 <span>
                     <span class="brand-name" style="display:block">{{ config('app.name') }}</span>
                     <span class="brand-sub">Barangay e-Governance</span>
@@ -119,6 +119,19 @@
 
             <form method="POST" action="{{ route('login.attempt') }}">
                 @csrf
+
+                {{-- Someone who picked a service on the public site is sent here
+                     mid-task. The redirect already remembers where they were
+                     going, so say so: an unexplained password prompt is the
+                     commonest place a first-time visitor gives up. --}}
+                @if (session('url.intended'))
+                    <div class="alert alert-info" style="margin-bottom:1.1rem">
+                        <x-icon name="info" size="16" />
+                        <div class="small mb-0">
+                            Sign in to continue — you go straight to the page you picked once you are.
+                        </div>
+                    </div>
+                @endif
 
                 <div class="field">
                     <label class="label" for="login-email">Email address <span class="req">*</span></label>
@@ -242,6 +255,6 @@
 </script>
 @endif
 
-<div id="toasts"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
 </body>
 </html>

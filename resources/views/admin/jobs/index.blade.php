@@ -28,13 +28,13 @@
                 {{-- Chips are the status control, and ListFilters carries the
                    search term and category across a chip change instead of
                    silently dropping them back to blank. --}}
-                <a href="{{ route('admin.jobs.index', \App\Support\ListFilters::with('status', null)) }}" class="chip {{ $active === 'all' ? 'active' : '' }}">
+                <a href="{{ route('admin.jobs.index', \App\Support\ListFilters::with('status', null)) }}" class="chip {{ $active === 'all' ? 'active' : '' }}" aria-current="{{ $active === 'all' ? 'page' : 'false' }}">
                     All <span class="tiny dim">{{ $total }}</span>
                 </a>
-                <a href="{{ route('admin.jobs.index', \App\Support\ListFilters::with('status', 'open')) }}" class="chip {{ $active === 'open' ? 'active' : '' }}">
+                <a href="{{ route('admin.jobs.index', \App\Support\ListFilters::with('status', 'open')) }}" class="chip {{ $active === 'open' ? 'active' : '' }}" aria-current="{{ $active === 'open' ? 'page' : 'false' }}">
                     Open <span class="tiny dim">{{ $openCount }}</span>
                 </a>
-                <a href="{{ route('admin.jobs.index', \App\Support\ListFilters::with('status', 'closed')) }}" class="chip {{ $active === 'closed' ? 'active' : '' }}">
+                <a href="{{ route('admin.jobs.index', \App\Support\ListFilters::with('status', 'closed')) }}" class="chip {{ $active === 'closed' ? 'active' : '' }}" aria-current="{{ $active === 'closed' ? 'page' : 'false' }}">
                     Closed <span class="tiny dim">{{ $closedCount }}</span>
                 </a>
             </div>

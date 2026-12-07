@@ -69,7 +69,7 @@
         <h3>Published advisories</h3>
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th>Title</th><th>Category</th><th>Scope</th><th>Critical</th><th>Published</th><th></th></tr></thead>
+                <thead><tr><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Scope</th><th scope="col">Critical</th><th scope="col">Published</th><th scope="col"></th></tr></thead>
                 <tbody>
                     @foreach ($advisories as $a)
                         <tr>

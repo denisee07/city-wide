@@ -18,7 +18,7 @@
     {{-- ============ sidebar ============ --}}
     <aside class="sidebar" id="primaryNav" aria-label="Primary navigation">
         <div class="brand">
-            <div class="brand-mark">BS</div>
+            <x-brand-mark />
             <div>
                 <div class="brand-name">{{ config('app.name') }}</div>
                 <div class="brand-sub">{{ $portal === 'admin' ? 'City Administrator' : 'Resident Portal' }}</div>
@@ -69,15 +69,20 @@
                  view they chose, not a permission: anyone can widen it. --}}
             @if ($portal === 'admin')
                 @php
-                    $filterId = \App\Support\BarangayFilter::current();
-                    $scopeName = $filterId
-                        ? (\App\Models\Barangay::query()->whereKey($filterId)->value('name') ?? 'All 18 barangays')
-                        : 'All 18 barangays';
+                    /* Read the resolved scope, never re-derive it: this block
+                       used to look the barangay up a second time and fall
+                       back to a different string than BarangayFilter::label(),
+                       so the pill and the page subtitle could disagree. */
+                    $scopeName = \App\Support\BarangayFilter::label();
+                    $scopeChosen = \App\Support\BarangayFilter::params() !== [];
                 @endphp
                 <span class="badge badge-violet scope-pill shrink-0"
                       title="Every list on this console is showing {{ $scopeName }}">
                     {{ $scopeName }}
-                    @if ($filterId)
+                    {{-- Only when the officer actually narrowed the console; on
+                         their own home barangay "clear" would link to the page
+                         they are already on. --}}
+                    @if ($scopeChosen)
                         <a href="{{ url()->current() }}"
                            class="tiny"
                            style="margin-left:.4rem;opacity:.75"
@@ -168,7 +173,7 @@
     </div>
 </div>
 
-<div id="toasts"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
 @stack('modals')
 </body>
 </html>

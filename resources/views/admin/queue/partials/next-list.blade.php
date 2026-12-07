@@ -10,7 +10,7 @@
                                 {{ $ticket->name_on_ticket }}
                                 <span class="tiny dim"> · {{ $ticket->serviceName() }}</span>
                             </span>
-                            <span class="tiny dim nowrap">~{{ $ticket->waitMinutes() }} min</span>
+                            <span class="tiny dim nowrap">~{{ $line[$ticket->id]['wait'] ?? 0 }} min</span>
                         </div>
                     @empty
                         <div class="empty" style="padding:1.4rem .6rem">

@@ -7,14 +7,22 @@
 
 <nav class="site-nav">
     <a href="{{ route('home') }}" class="row items-center" style="gap:.7rem">
-        <span class="brand-mark" style="width:34px;height:34px;font-size:.82rem;border-radius:10px">BS</span>
+        <x-brand-mark :size="34" :radius="10" />
         <span>
             <span class="brand-name" style="display:block">{{ config('app.name') }}</span>
             <span class="brand-sub">Barangay e-Governance</span>
         </span>
     </a>
 
-    <div class="links">
+    {{-- Under 720px the five links used to wrap onto five rows above the hero,
+         which was the whole first screen on a phone. They collapse into this
+         menu instead; the button is display:none at wider widths. --}}
+    <button type="button" class="site-menu-btn" data-site-menu
+            aria-controls="siteNavLinks" aria-expanded="false" aria-label="Open menu">
+        <x-icon name="menu" size="20" />
+    </button>
+
+    <div class="links" id="siteNavLinks">
         {{-- Available before sign-in: someone who needs high contrast or larger
              type needs it to read the login screen, not only after. --}}
         <x-access />
@@ -35,7 +43,7 @@
     <div class="cols">
         <div>
             <div class="row items-center" style="gap:.6rem;margin-bottom:.8rem">
-                <span class="brand-mark" style="width:34px;height:34px;font-size:.82rem;border-radius:10px">BS</span>
+                <x-brand-mark :size="34" :radius="10" />
                 <strong>{{ config('app.name') }}</strong>
             </div>
             <p class="small muted" style="max-width:34ch">
@@ -81,7 +89,7 @@
     </div>
 </footer>
 
-<div id="toasts"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
 @stack('modals')
 </body>
 </html>

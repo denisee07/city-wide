@@ -16,7 +16,7 @@
         @else
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>When</th><th>Scope</th><th>Group</th><th>Recipients</th><th>Status</th><th>Message</th></tr></thead>
+                    <thead><tr><th scope="col">When</th><th scope="col">Scope</th><th scope="col">Group</th><th scope="col">Recipients</th><th scope="col">Status</th><th scope="col">Message</th></tr></thead>
                     <tbody>
                         @foreach ($blasts as $b)
                             <tr>

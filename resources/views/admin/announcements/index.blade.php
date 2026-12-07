@@ -28,13 +28,13 @@
            dropdown for the same thing (Any state / Published / Draft) is gone.
            ListFilters keeps the search term and category when you switch. --}}
     <div class="tabs">
-        <a href="{{ route('admin.announcements.index', \App\Support\ListFilters::with('published', null)) }}" class="tab {{ ! request('published') ? 'active' : '' }}">
+        <a href="{{ route('admin.announcements.index', \App\Support\ListFilters::with('published', null)) }}" class="tab {{ ! request('published') ? 'active' : '' }}" aria-current="{{ ! request('published') ? 'page' : 'false' }}">
             All <span class="count">{{ $publishedCount + $draftCount }}</span>
         </a>
-        <a href="{{ route('admin.announcements.index', \App\Support\ListFilters::with('published', 'published')) }}" class="tab {{ request('published') === 'published' ? 'active' : '' }}">
+        <a href="{{ route('admin.announcements.index', \App\Support\ListFilters::with('published', 'published')) }}" class="tab {{ request('published') === 'published' ? 'active' : '' }}" aria-current="{{ request('published') === 'published' ? 'page' : 'false' }}">
             Published <span class="count">{{ $publishedCount }}</span>
         </a>
-        <a href="{{ route('admin.announcements.index', \App\Support\ListFilters::with('published', 'draft')) }}" class="tab {{ request('published') === 'draft' ? 'active' : '' }}">
+        <a href="{{ route('admin.announcements.index', \App\Support\ListFilters::with('published', 'draft')) }}" class="tab {{ request('published') === 'draft' ? 'active' : '' }}" aria-current="{{ request('published') === 'draft' ? 'page' : 'false' }}">
             Drafts <span class="count">{{ $draftCount }}</span>
         </a>
     </div>

@@ -30,11 +30,19 @@ Route::get('/features', [HomeController::class, 'features'])->name('features');
 |
 */
 Route::get('/install/{key}', function (string $key) {
-    $expected = env('INSTALL_KEY');
+    /* config(), not env(): with the config cached every env() call outside
+       config/ returns null, so the installer used to 404 on exactly the
+       shared host it exists for. */
+    $expected = config('app.install_key');
 
-    abort_if(! $expected || ! hash_equals($expected, $key), 404);
+    abort_if(! $expected || ! hash_equals((string) $expected, $key), 404);
 
-    if (\Illuminate\Support\Facades\DB::table('users')->count() > 0) {
+    /* Before the first migration the users table does not exist at all, so
+       asking it "does anyone exist" threw a SQL error instead of installing. */
+    $installed = \Illuminate\Support\Facades\Schema::hasTable('users')
+        && \Illuminate\Support\Facades\DB::table('users')->exists();
+
+    if ($installed) {
         return response('Already installed. Nothing to do — delete INSTALL_KEY from .env if you want to disable this route.', 200);
     }
 
@@ -59,9 +67,15 @@ Route::get('/install/{key}', function (string $key) {
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+
+    /* Six password guesses a minute per IP, and ten sign-ups: enough for a
+       person who mistyped, not enough to grind a password list. */
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:6,1')->name('login.attempt');
+
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.attempt');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:10,1')->name('register.attempt');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
@@ -82,7 +96,10 @@ Route::prefix('resident')->name('resident.')->middleware(['auth', 'role:resident
 
     Route::get('freedom-wall', [Resident\FreedomWallController::class, 'index'])->name('freedom-wall.index');
     Route::post('freedom-wall', [Resident\FreedomWallController::class, 'store'])->name('freedom-wall.store');
-    Route::post('freedom-wall/{post}/react', [Resident\FreedomWallController::class, 'react'])->name('freedom-wall.react');
+    /* Reactions are one click each and nothing else rate-limits them, so a
+       scripted loop could pin a post at any number it liked. */
+    Route::post('freedom-wall/{post}/react', [Resident\FreedomWallController::class, 'react'])
+        ->middleware('throttle:20,1')->name('freedom-wall.react');
     Route::post('freedom-wall/{post}/delete', [Resident\FreedomWallController::class, 'destroy'])->name('freedom-wall.destroy');
 
     Route::get('documents', [Resident\DocumentRequestController::class, 'index'])->name('documents.index');

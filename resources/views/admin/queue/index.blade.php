@@ -41,7 +41,7 @@
                 </span>
             </div>
             <div class="card-body">
-                <div class="board" id="queueBoard">
+                <div class="board" id="queueBoard" aria-live="polite">
                     @include('admin.queue.partials.board')
                 </div>
             </div>
@@ -55,7 +55,7 @@
             <div class="card-body stack-sm">
                 <p class="tiny dim mb-0">Tickets are pulled in the order they were issued — 5 minute average per transaction.</p>
 
-                <div class="stack-sm" id="nextList">
+                <div class="stack-sm" id="nextList" aria-live="polite">
                     @include('admin.queue.partials.next-list')
                 </div>
 
@@ -74,7 +74,7 @@
                 <span class="badge badge-cyan" id="waitingBadge">{{ $waiting->count() }} queued</span>
             </div>
             <div class="card-body stack-sm">
-                <div class="stack-sm" id="waitingList">
+                <div class="stack-sm" id="waitingList" aria-live="polite">
                     @include('admin.queue.partials.waiting-list')
                 </div>
             </div>
@@ -86,7 +86,7 @@
                 <span class="badge badge-amber" id="activeBadge">{{ $active->count() }} in progress</span>
             </div>
             <div class="card-body stack-sm">
-                <div class="stack-sm" id="activeList">
+                <div class="stack-sm" id="activeList" aria-live="polite">
                     @include('admin.queue.partials.active-list')
                 </div>
             </div>
@@ -95,7 +95,7 @@
 
     {{-- ==================== finished + walk-in ==================== --}}
     <div class="grid grid-2">
-        <section class="card" id="finishedCard">
+        <section class="card" id="finishedCard" aria-live="polite">
             @include('admin.queue.partials.finished')
         </section>
 

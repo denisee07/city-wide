@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * One of Santa Rosa City's 18 barangays.
@@ -24,6 +25,38 @@ class Barangay extends Model
         'population_2020',
         'is_active',
     ];
+
+    /**
+     * The barangay row behind the console's current filter is looked up on
+     * every admin request (header pill, scoped queries, page subtitle). The
+     * table holds 18 rows that change when an administrator edits a barangay,
+     * so a short-lived cached copy costs nothing and removes a query from
+     * every page render.
+     */
+    protected static function booted(): void
+    {
+        static::saved(fn (self $barangay) => Cache::forget(self::cacheKey($barangay->id)));
+        static::deleted(fn (self $barangay) => Cache::forget(self::cacheKey($barangay->id)));
+    }
+
+    private static function cacheKey(int $id): string
+    {
+        return 'barangay:'.$id;
+    }
+
+    /** A barangay by id, served from the cache when possible. */
+    public static function cached(?int $id): ?self
+    {
+        if ($id === null || $id <= 0) {
+            return null;
+        }
+
+        return Cache::remember(
+            self::cacheKey($id),
+            now()->addMinutes(10),
+            fn () => static::query()->find($id),
+        );
+    }
 
     protected function casts(): array
     {

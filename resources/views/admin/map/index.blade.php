@@ -8,13 +8,18 @@
 
 @section('content')
     @php
-        $statusLabels = \App\Http\Controllers\Admin\ComplaintController::STATUSES;
+        $statusLabels = \App\Enums\ComplaintStatus::options();
+
+        /* The legend, the pins and the popups all read the same design tokens.
+           They used to be five hardcoded hex values copied into a PHP array
+           and again into the script below, so a theme change recoloured the
+           rest of the console and left the map on yesterday's palette. */
         $colors = [
-            'received' => '#22d3ee',
-            'in_progress' => '#fbbf24',
-            'on_hold' => '#8b5cf6',
-            'resolved' => '#34d399',
-            'closed' => '#fb7185',
+            'received' => '--primary',
+            'in_progress' => '--warning',
+            'on_hold' => '--accent',
+            'resolved' => '--success',
+            'closed' => '--danger',
         ];
     @endphp
 
@@ -37,11 +42,13 @@
 
     {{-- ============ filters ============ --}}
     <div class="toolbar">
-        <button type="button" class="chip active" data-map-filter="all">
+        {{-- Toggle buttons, so the selection is a pressed state: colour alone
+             told a screen reader nothing about which filter was in force. --}}
+        <button type="button" class="chip active" data-map-filter="all" aria-pressed="true">
             All statuses <span class="tiny dim">{{ $total }}</span>
         </button>
         @foreach ($statusLabels as $key => $label)
-            <button type="button" class="chip" data-map-filter="{{ $key }}">
+            <button type="button" class="chip" data-map-filter="{{ $key }}" aria-pressed="false">
                 {{ $label }} <span class="tiny dim">{{ $statusCounts[$key] ?? 0 }}</span>
             </button>
         @endforeach
@@ -54,16 +61,16 @@
         <section class="card">
             <div class="card-head">
                 <h2 class="card-title"><x-icon name="map" /> Live incident map</h2>
-                <span class="badge badge-cyan" id="mapShown">{{ $plotted }} marker(s)</span>
+                <span class="badge badge-cyan" id="mapShown" aria-live="polite">{{ $plotted }} marker(s)</span>
             </div>
             <div class="card-body">
                 <div id="adminMap" class="map-wrap"></div>
 
                 <div class="map-legend">
-                    @foreach ($colors as $key => $color)
-                        <span><i style="background:{{ $color }}"></i>{{ $statusLabels[$key] }}</span>
+                    @foreach ($colors as $key => $token)
+                        <span><i style="background:var({{ $token }})"></i>{{ $statusLabels[$key] }}</span>
                     @endforeach
-                    <span><i style="background:#60a5fa"></i>Barangay reference points</span>
+                    <span><i style="background:var(--info)"></i>Barangay reference points</span>
                 </div>
             </div>
         </section>
@@ -117,13 +124,27 @@
                 var el = document.getElementById('adminMap');
                 if (!el || typeof L === 'undefined') return;
 
-                var colors = {
-                    received: '#22d3ee',
-                    in_progress: '#fbbf24',
-                    on_hold: '#8b5cf6',
-                    resolved: '#34d399',
-                    closed: '#fb7185'
+                /* One palette, read from the design tokens via window.cssVar.
+                   Re-read on every render, so flipping the contrast/terminal
+                   theme in the access panel recolours the pins too. */
+                var STATUS_TOKENS = {
+                    received: '--primary',
+                    in_progress: '--warning',
+                    on_hold: '--accent',
+                    resolved: '--success',
+                    closed: '--danger'
                 };
+
+                var colors = {};
+
+                function refreshColors() {
+                    Object.keys(STATUS_TOKENS).forEach(function (key) {
+                        colors[key] = window.cssVar(STATUS_TOKENS[key], '#22d3ee');
+                    });
+                    colors.point = window.cssVar('--info', '#60a5fa');
+                }
+
+                refreshColors();
 
                 /* MapController supplies the centre: the official's barangay, or the
                    whole city for the city office. Do not hardcode a location here. */
@@ -148,6 +169,7 @@
                 }
 
                 function render() {
+                    refreshColors();
                     complaints.clearLayers();
                     var shown = 0;
 
@@ -156,7 +178,7 @@
                         if (c.latitude === null || c.latitude === undefined) return;
                         if (c.longitude === null || c.longitude === undefined) return;
 
-                        var color = colors[c.status] || '#22d3ee';
+                        var color = colors[c.status] || colors.received;
                         shown++;
 
                         L.circleMarker([c.latitude, c.longitude], {
@@ -169,8 +191,8 @@
                             .addTo(complaints)
                             .bindPopup(
                                 '<strong>' + esc(c.title) + '</strong><br>' +
-                                '<span style="color:#93a1bd">' + esc(c.reference_no) + ' · ' + esc(c.category) + '</span><br>' +
-                                '<span style="color:#93a1bd">' + esc(c.location) + '</span>'
+                                '<span style="color:var(--muted)">' + esc(c.reference_no) + ' · ' + esc(c.category) + '</span><br>' +
+                                '<span style="color:var(--muted)">' + esc(c.location) + '</span>'
                             );
                     });
 
@@ -182,8 +204,10 @@
                     chip.addEventListener('click', function () {
                         document.querySelectorAll('[data-map-filter]').forEach(function (c) {
                             c.classList.remove('active');
+                            c.setAttribute('aria-pressed', 'false');
                         });
                         chip.classList.add('active');
+                        chip.setAttribute('aria-pressed', 'true');
                         filter = chip.getAttribute('data-map-filter');
                         render();
                     });
@@ -202,9 +226,9 @@
 
                         L.circleMarker([p.latitude, p.longitude], {
                             radius: 5,
-                            color: '#60a5fa',
+                            color: colors.point,
                             weight: 2,
-                            fillColor: '#60a5fa',
+                            fillColor: colors.point,
                             fillOpacity: .6
                         }).addTo(points).bindTooltip(p.label || 'Barangay point');
                     });

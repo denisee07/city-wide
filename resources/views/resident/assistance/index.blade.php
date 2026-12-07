@@ -15,7 +15,7 @@
         @else
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>Title</th><th>Type</th><th>Distribution</th><th>Location</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Title</th><th scope="col">Type</th><th scope="col">Distribution</th><th scope="col">Location</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach ($programs as $p)
                             <tr>

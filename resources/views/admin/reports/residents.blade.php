@@ -18,7 +18,7 @@
     <section class="card" style="padding: 1.5rem;">
         <div class="table-wrap">
             <table class="table" style="width: 100%;">
-                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Barangay</th><th>Purok</th><th>Registered</th></tr></thead>
+                <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Barangay</th><th scope="col">Purok</th><th scope="col">Registered</th></tr></thead>
                 <tbody>
                     @forelse ($residents as $u)
                         <tr>

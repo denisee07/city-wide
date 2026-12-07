@@ -101,15 +101,27 @@ class BarangayFilter
         $home = static::home();
         $value = $request?->query(self::KEY);
 
+        /* The row named by the query string, looked up once. This used to ask
+           exists() and then ask again for the name, and a typo or a deleted
+           barangay silently fell back to the home one. */
+        $chosen = is_string($value) && $value !== '' && $value !== self::ALL
+            ? static::lookup($value)
+            : null;
+
         $id = match (true) {
-            $value === null || $value === '' => $home,
             $value === self::ALL => null,
-            default => static::exists($value) ? (int) $value : $home,
+            $chosen !== null => $chosen->id,
+            default => $home,
         };
 
-        $label = $id === null
-            ? 'All 18 barangays — Santa Rosa City'
-            : (Barangay::query()->whereKey($id)->value('name') ?? 'All 18 barangays — Santa Rosa City');
+        $barangay = $chosen ?? Barangay::cached($id);
+
+        /* A home barangay whose row has been retired means the whole city. */
+        if ($barangay === null) {
+            $id = null;
+        }
+
+        $label = $barangay?->name ?? 'All 18 barangays — Santa Rosa City';
 
         $state = ['id' => $id, 'home' => $home, 'label' => $label];
 
@@ -118,13 +130,18 @@ class BarangayFilter
         return $state;
     }
 
-    /** Guards against a query string naming a barangay that does not exist. */
-    protected static function exists(mixed $value): bool
+    /**
+     * The barangay a query-string value names, or null when it names none.
+     *
+     * is_numeric() is what keeps a tampered ?barangay=foo - or an array from
+     * ?barangay[]=1 - from reaching the database as an identifier.
+     */
+    protected static function lookup(mixed $value): ?Barangay
     {
         if (! is_numeric($value) || (int) $value <= 0) {
-            return false;
+            return null;
         }
 
-        return Barangay::query()->whereKey((int) $value)->exists();
+        return Barangay::cached((int) $value);
     }
 }

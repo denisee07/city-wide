@@ -87,6 +87,10 @@ class QueueController extends Controller
             'active' => $active,
             'finished' => $finished,
             'nextInLine' => $waiting->take(5),
+            /* Position and wait for every waiting ticket, computed once here.
+               The partials render both on first load and after every ajax
+               action, so they must not each count the line again. */
+            'line' => QueueTicket::lineMetrics($waiting),
             'windows' => self::WINDOWS,
             'services' => QueueTicket::SERVICES,
             'statuses' => QueueTicket::STATUSES,
@@ -106,8 +110,7 @@ class QueueController extends Controller
             'walkin_service' => ['required', Rule::in(array_keys(QueueTicket::SERVICES))],
         ]);
 
-        $ticket = QueueTicket::create([
-            'ticket_no' => QueueTicket::nextNumber(today()->toDateString()),
+        $ticket = QueueTicket::issue([
             'name_on_ticket' => trim($data['walkin_name']),
             'service' => $data['walkin_service'],
             'status' => 'waiting',

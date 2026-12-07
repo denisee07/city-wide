@@ -35,11 +35,11 @@ class DashboardController extends Controller
         $total = (int) $statusTotals->sum();
         $peak = max(1, (int) $statusTotals->max());
 
-        $bars = collect(ComplaintController::STATUSES)
+        $bars = collect(\App\Enums\ComplaintStatus::options())
             ->map(fn (string $label, string $key) => [
                 'key' => $key,
                 'label' => $label,
-                'badge' => ComplaintController::STATUS_BADGES[$key],
+                'badge' => \App\Enums\ComplaintStatus::badgeFor($key),
                 'count' => (int) ($statusTotals[$key] ?? 0),
                 'pct' => (int) round(((int) ($statusTotals[$key] ?? 0) / $peak) * 100),
             ])
@@ -47,7 +47,7 @@ class DashboardController extends Controller
 
         $peakBar = $bars->sortByDesc('count')->first() ?? [
             'key' => 'received',
-            'label' => ComplaintController::STATUSES['received'] ?? 'Received',
+            'label' => \App\Enums\ComplaintStatus::options()['received'] ?? 'Received',
             'count' => 0,
         ];
 
@@ -79,6 +79,8 @@ class DashboardController extends Controller
         $servedToday = (clone $todayQueue)->where('status', 'done')->count();
         $skippedToday = (clone $todayQueue)->whereIn('status', ['skipped', 'no_show'])->count();
         $queueLine = (clone $todayQueue)->where('status', 'waiting')->orderBy('id')->take(3)->get();
+        /* Same reason as the queue board: one pass, not a COUNT per row. */
+        $queueLineMetrics = QueueTicket::lineMetrics($queueLine);
 
         /* ---- recent activity ---- */
         $latestComplaints = $this->scoped(Complaint::query())
@@ -244,6 +246,7 @@ class DashboardController extends Controller
             'servedToday' => $servedToday,
             'skippedToday' => $skippedToday,
             'queueLine' => $queueLine,
+            'queueLineMetrics' => $queueLineMetrics,
             'latestComplaints' => $latestComplaints,
             'announcements' => $announcements,
         ]);

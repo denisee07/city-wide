@@ -28,7 +28,7 @@
     <section class="card" style="padding: 1.5rem;">
         <div class="table-wrap">
             <table class="table" style="width: 100%;">
-                <thead><tr><th>Resident</th><th>Barangay</th><th>Program</th><th>Reference</th><th>Status</th><th>QR</th></tr></thead>
+                <thead><tr><th scope="col">Resident</th><th scope="col">Barangay</th><th scope="col">Program</th><th scope="col">Reference</th><th scope="col">Status</th><th scope="col">QR</th></tr></thead>
                 <tbody>
                     @forelse ($items as $b)
                         <tr>

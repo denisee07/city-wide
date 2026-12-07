@@ -43,7 +43,7 @@ class MapController extends Controller
             'total' => $total,
             'plotted' => $plotted,
             'unplotted' => $total - $plotted,
-            'badges' => ComplaintController::STATUS_BADGES,
+            'badges' => \App\Enums\ComplaintStatus::badges(),
             'latitude' => $latitude,
             'longitude' => $longitude,
             'zoom' => $barangay ? Barangay::BARANGAY_ZOOM : Barangay::CITY_ZOOM,

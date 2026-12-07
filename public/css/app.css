@@ -118,6 +118,20 @@ p:last-child { margin-bottom: 0; }
 .mono { font-family: var(--mono); }
 .muted { color: var(--muted); }
 .dim { color: var(--dim); }
+
+/* ---------- figures ----------
+   Proportional digits make a column of counts, queue numbers and wait times
+   shimmer as they change: "1" is narrower than "8", so every update nudges
+   the row. Tabular figures hold the column still, which is the whole point of
+   a dashboard. .mono is already a monospace font but is listed anyway so an
+   overridden font stack keeps the behaviour. */
+.stat-value,
+.stat-meta,
+.table td,
+.qn,
+.now-num,
+.split b,
+.mono { font-variant-numeric: tabular-nums; }
 .small { font-size: .82rem; }
 .tiny { font-size: .72rem; }
 .bold { font-weight: 650; }
@@ -198,6 +212,10 @@ p:last-child { margin-bottom: 0; }
     box-shadow: var(--glow);
     flex-shrink: 0;
 }
+
+/* The seal is drawn, not typed: it scales with the box instead of depending
+   on how three letters happen to measure in the inherited font. */
+.brand-mark svg { width: 62%; height: 62%; display: block; }
 
 .brand-name { font-weight: 700; font-size: .96rem; letter-spacing: -.01em; line-height: 1.2; }
 .brand-sub {
@@ -549,6 +567,22 @@ p:last-child { margin-bottom: 0; }
     box-shadow: var(--shadow);
     overflow: hidden;
 }
+
+/* A card that is doing a specific job says so with a rail down its edge.
+   Seven cards sharing one gradient, border and shadow is why a dashboard can
+   still read as a wall after the content is ordered: nothing leads. The rail
+   reuses the same tone names the stat values already use, so a cyan card means
+   the same colour everywhere. */
+.card.tone-cyan, .card.tone-violet, .card.tone-green,
+.card.tone-amber, .card.tone-rose, .card.tone-blue {
+    border-left: 3px solid var(--tone, var(--border-2));
+}
+.card.tone-cyan   { --tone: var(--primary); }
+.card.tone-violet { --tone: var(--accent); }
+.card.tone-green  { --tone: var(--success); }
+.card.tone-amber  { --tone: var(--warning); }
+.card.tone-rose   { --tone: var(--danger); }
+.card.tone-blue   { --tone: var(--info); }
 .card.pad { padding: 1.25rem; }
 .card.glow:hover { border-color: rgba(34, 211, 238, .35); }
 
@@ -1206,17 +1240,49 @@ p:last-child { margin-bottom: 0; }
     border-bottom: 1px solid var(--border);
 }
 .site-nav .links { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
-@media (max-width: 720px) {
-    .site-nav { flex-wrap: wrap; gap: .5rem .8rem; padding: .6rem 1rem; }
-    .site-nav .links { gap: .7rem 1rem; width: 100%; justify-content: flex-start; }
-    .site-nav .links a:not(.btn) { font-size: .8rem; }
-    .site-nav .brand-sub { display: none; }
-}
+
 /* :not(.btn) is load-bearing - as written this rule outranks .btn-primary
    (0-2-1 vs 0-1-0), so the header's "Create account" button took the link
    grey and its label vanished into the cyan fill. */
 .site-nav .links a:not(.btn) { color: var(--muted); font-size: .88rem; font-weight: 550; transition: .15s; }
 .site-nav .links a:not(.btn):hover { color: var(--primary); text-decoration: none; }
+
+/* ---------- public site menu, under 720px ----------
+   The five header links used to wrap onto five rows above the hero: on a
+   phone the first screen was a list of navigation, and nothing said the page
+   scrolled further. They are one menu now, and the menu is the only thing in
+   the bar besides the brand. */
+.site-menu-btn {
+    display: none; align-items: center; justify-content: center;
+    width: 40px; height: 40px; flex: 0 0 auto;
+    border: 1px solid var(--border-2); border-radius: var(--radius-sm);
+    background: var(--panel-2); color: var(--text); cursor: pointer;
+}
+.site-menu-btn:hover, .site-menu-btn[aria-expanded="true"] {
+    border-color: var(--primary); color: var(--primary);
+}
+
+@media (max-width: 720px) {
+    .site-nav { flex-wrap: nowrap; gap: .5rem .8rem; padding: .6rem 1rem; }
+    .site-nav .brand-sub { display: none; }
+    .site-menu-btn { display: inline-flex; margin-left: auto; }
+
+    .site-nav .links {
+        position: absolute; top: 100%; left: 0; right: 0;
+        display: none; flex-direction: column; align-items: stretch;
+        width: auto; gap: .1rem; padding: .4rem 1rem 1rem;
+        background: var(--bg-soft); border-bottom: 1px solid var(--border-2);
+        box-shadow: 0 24px 40px rgba(0, 0, 0, .45);
+        max-height: calc(100vh - 64px); overflow-y: auto;
+        z-index: 81;
+    }
+    .site-nav.menu-open .links { display: flex; }
+    .site-nav .links a:not(.btn) {
+        font-size: .95rem; padding: .72rem .15rem;
+        border-bottom: 1px solid var(--border);
+    }
+    .site-nav .links a.btn { margin-top: .7rem; justify-content: center; }
+}
 
 .hero { position: relative; padding: clamp(3rem, 9vw, 6.5rem) clamp(1rem, 4vw, 2.6rem) clamp(3rem, 7vw, 5rem); overflow: hidden; }
 .hero-inner { max-width: 1180px; margin: 0 auto; position: relative; z-index: 2; }

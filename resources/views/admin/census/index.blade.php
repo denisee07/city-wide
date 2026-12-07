@@ -55,7 +55,7 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Name</th><th>Sex</th><th>Age</th><th>Barangay</th><th>Purok</th><th>Household</th><th></th>
+                            <th scope="col">Name</th><th scope="col">Sex</th><th scope="col">Age</th><th scope="col">Barangay</th><th scope="col">Purok</th><th scope="col">Household</th><th scope="col"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -88,7 +88,7 @@
         <div class="card-head"><h2>Per-barangay census summary</h2></div>
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th>Barangay</th><th>Total</th><th>Male</th><th>Female</th><th>Households</th></tr></thead>
+                <thead><tr><th scope="col">Barangay</th><th scope="col">Total</th><th scope="col">Male</th><th scope="col">Female</th><th scope="col">Households</th></tr></thead>
                 <tbody>
                     @foreach ($byBarangay as $row)
                         <tr>

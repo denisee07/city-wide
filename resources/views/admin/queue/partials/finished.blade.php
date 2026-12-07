@@ -18,11 +18,11 @@
                     <table class="table">
                         <thead>
                             <tr>
-                                <th>Ticket</th>
-                                <th>Resident</th>
-                                <th>Service</th>
-                                <th>Status</th>
-                                <th>Closed</th>
+                                <th scope="col">Ticket</th>
+                                <th scope="col">Resident</th>
+                                <th scope="col">Service</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Closed</th>
                             </tr>
                         </thead>
                         <tbody>

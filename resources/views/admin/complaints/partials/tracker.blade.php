@@ -20,7 +20,7 @@
                 : 'done' }}">
                 <div class="timeline-head">
                     <span class="timeline-title">{{ $event['title'] }}</span>
-                    <span class="badge {{ \App\Http\Controllers\Admin\ComplaintController::STATUS_BADGES[$event['status']] ?? 'badge-neutral' }}">{{ $event['label'] }}</span>
+                    <span class="badge {{ \App\Enums\ComplaintStatus::badgeFor($event['status']) }}">{{ $event['label'] }}</span>
                     <span class="timeline-time">{{ $event['at']->format('M j, g:i A') }}</span>
                 </div>
                 @if ($event['note'])

@@ -223,6 +223,19 @@
                 Everything the barangay office used to do with paper forms now runs on the same
                 track — and every module shows you exactly where your request stands.
             </p>
+
+            {{-- Every card below is a signed-in page. Saying so up front is the
+                 difference between "this site does what I need" and "I clicked
+                 and got asked for a password I do not have". --}}
+            @guest
+                <p class="small dim" style="margin-top:.95rem;max-width:64ch">
+                    <x-icon name="lock" size="13" />
+                    Each module opens inside your resident account — you sign in once and land
+                    straight on the page you picked.
+                    <a href="{{ route('register') }}">Create an account</a> if you have none yet;
+                    it takes a minute.
+                </p>
+            @endguest
         </div>
 
         <div class="grid grid-2">
@@ -381,9 +394,9 @@
                 <div id="home-map" class="map-wrap short"></div>
 
                 <div class="map-legend">
-                    <span><i style="background:#8b5cf6"></i> Barangay landmark</span>
-                    <span><i style="background:#fb7185"></i> Urgent / high concern</span>
-                    <span><i style="background:#60a5fa"></i> Routine concern</span>
+                    <span><i style="background:var(--accent)"></i> Barangay landmark</span>
+                    <span><i style="background:var(--danger)"></i> Urgent / high concern</span>
+                    <span><i style="background:var(--info)"></i> Routine concern</span>
                 </div>
 
                 <div class="map-caption">
@@ -529,8 +542,15 @@ document.addEventListener('DOMContentLoaded', function () {
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
+    /* The legend above this map names three colours; they come from the same
+       tokens here, so the swatches and the pins cannot disagree. */
+    var cityPin = window.cssVar('--primary', '#22d3ee');
+    var landmarkPin = window.cssVar('--accent', '#8b5cf6');
+    var urgentPin = window.cssVar('--danger', '#fb7185');
+    var routinePin = window.cssVar('--info', '#60a5fa');
+
     L.circleMarker(CENTER, {
-        radius: 9, color: '#04121a', weight: 2, fillColor: '#22d3ee', fillOpacity: 1
+        radius: 9, color: '#04121a', weight: 2, fillColor: cityPin, fillOpacity: 1
     }).addTo(map).bindPopup('<strong>' + esc(barangayName) + '</strong><br>' + esc(barangayAddress));
 
     function fetchJson(url) {
@@ -542,20 +562,20 @@ document.addEventListener('DOMContentLoaded', function () {
     fetchJson('{{ url('/api/map/points') }}').then(function (points) {
         (points || []).forEach(function (p) {
             L.circleMarker([p.latitude, p.longitude], {
-                radius: 7, color: '#04121a', weight: 2, fillColor: '#8b5cf6', fillOpacity: .95
+                radius: 7, color: '#04121a', weight: 2, fillColor: landmarkPin, fillOpacity: .95
             }).addTo(map).bindPopup('<strong>' + esc(p.label) + '</strong>');
         });
     });
 
     fetchJson('{{ url('/api/map/complaints') }}').then(function (items) {
         (items || []).forEach(function (c) {
-            var color = (c.priority === 'urgent' || c.priority === 'high') ? '#fb7185' : '#60a5fa';
+            var color = (c.priority === 'urgent' || c.priority === 'high') ? urgentPin : routinePin;
             L.circleMarker([c.latitude, c.longitude], {
                 radius: 6, color: '#04121a', weight: 2, fillColor: color, fillOpacity: .95
             }).addTo(map).bindPopup(
                 '<strong>' + esc(c.title) + '</strong><br>' +
                 esc(c.reference_no) + ' &middot; ' + esc(c.location) + '<br>' +
-                '<span style="color:#93a1bd">' + esc(c.priority) + ' &middot; ' + esc(c.status) + '</span>'
+                '<span style="color:var(--muted)">' + esc(c.priority) + ' &middot; ' + esc(c.status) + '</span>'
             );
         });
     });

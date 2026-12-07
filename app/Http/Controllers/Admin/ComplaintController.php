@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ComplaintStatus;
 use App\Http\Controllers\Concerns\RendersStatusPatches;
 use App\Http\Controllers\Concerns\ScopesAdminQueries;
 use App\Http\Controllers\Controller;
@@ -18,24 +19,6 @@ use Illuminate\View\View;
 class ComplaintController extends Controller
 {
     use RendersStatusPatches, ScopesAdminQueries;
-
-    /** Lifecycle of a complaint, in order. */
-    public const STATUSES = [
-        'received' => 'Received',
-        'in_progress' => 'In Progress',
-        'on_hold' => 'On Hold',
-        'resolved' => 'Resolved',
-        'closed' => 'Closed',
-    ];
-
-    /** Badge class per status — mirrors the site-wide colour convention. */
-    public const STATUS_BADGES = [
-        'received' => 'badge-cyan',
-        'in_progress' => 'badge-amber',
-        'on_hold' => 'badge-violet',
-        'resolved' => 'badge-green',
-        'closed' => 'badge-rose',
-    ];
 
     public const PRIORITIES = [
         'low' => 'Low',
@@ -66,7 +49,7 @@ class ComplaintController extends Controller
         $query = $this->scoped(Complaint::query())
             ->with(['resident:id,name,purok,avatar', 'assignee:id,name']);
 
-        if (in_array($request->input('status'), array_keys(self::STATUSES), true)) {
+        if (in_array($request->input('status'), ComplaintStatus::values(), true)) {
             $query->where('status', $request->input('status'));
         }
 
@@ -142,7 +125,7 @@ class ComplaintController extends Controller
         $this->guardInScope($complaint);
 
         $data = $request->validate([
-            'status' => ['required', Rule::in(array_keys(self::STATUSES))],
+            'status' => ['required', Rule::in(ComplaintStatus::values())],
             'priority' => ['required', Rule::in(array_keys(self::PRIORITIES))],
             'assigned_to' => ['nullable', 'exists:users,id'],
             'admin_remarks' => ['nullable', 'string', 'max:4000'],
@@ -159,7 +142,7 @@ class ComplaintController extends Controller
         ]);
 
         /* Keep the resolution stamp on terminal states, clear it when reopened. */
-        if (in_array($data['status'], ['resolved', 'closed'], true)) {
+        if (ComplaintStatus::isTerminalStatus($data['status'])) {
             $complaint->resolved_at = $complaint->resolved_at ?? now();
         } else {
             $complaint->resolved_at = null;
@@ -172,8 +155,8 @@ class ComplaintController extends Controller
                 'status' => $data['status'],
                 'title' => sprintf(
                     'Status moved from %s to %s',
-                    self::STATUSES[$previous] ?? ucfirst($previous),
-                    self::STATUSES[$data['status']]
+                    ComplaintStatus::labelFor($previous),
+                    ComplaintStatus::labelFor($data['status'])
                 ),
                 'note' => ($data['admin_remarks'] ?? null)
                     ?: 'Case status updated by '.($request->user()->name ?? 'an administrator').'.',

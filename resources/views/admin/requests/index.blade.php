@@ -42,11 +42,11 @@
          and the barangay drill-down across a tab change instead of resetting
          everything else to "All". --}}
     <div class="tabs">
-        <a href="{{ route('admin.requests.index', \App\Support\ListFilters::with('status', null)) }}" class="tab {{ ! $currentStatus ? 'active' : '' }}">
+        <a href="{{ route('admin.requests.index', \App\Support\ListFilters::with('status', null)) }}" class="tab {{ ! $currentStatus ? 'active' : '' }}" aria-current="{{ ! $currentStatus ? 'page' : 'false' }}">
             All <span class="count">{{ $requests->total() }}</span>
         </a>
         @foreach ($statuses as $key => $label)
-            <a href="{{ route('admin.requests.index', \App\Support\ListFilters::with('status', $key)) }}" class="tab {{ $currentStatus === $key ? 'active' : '' }}">
+            <a href="{{ route('admin.requests.index', \App\Support\ListFilters::with('status', $key)) }}" class="tab {{ $currentStatus === $key ? 'active' : '' }}" aria-current="{{ $currentStatus === $key ? 'page' : 'false' }}">
                 {{ $label }} <span class="count">{{ $counts[$key] ?? 0 }}</span>
             </a>
         @endforeach
@@ -82,12 +82,12 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th>Reference</th>
-                            <th>Document</th>
-                            <th>Requester</th>
-                            <th>Copies / fee</th>
-                            <th>Status</th>
-                            <th>Filed</th>
+                            <th scope="col">Reference</th>
+                            <th scope="col">Document</th>
+                            <th scope="col">Requester</th>
+                            <th scope="col">Copies / fee</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Filed</th>
                         </tr>
                     </thead>
                     <tbody>

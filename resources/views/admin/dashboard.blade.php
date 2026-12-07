@@ -8,8 +8,8 @@
 
 @section('content')
     @php
-        $statusBadge = \App\Http\Controllers\Admin\ComplaintController::STATUS_BADGES;
-        $statusLabels = \App\Http\Controllers\Admin\ComplaintController::STATUSES;
+        $statusBadge = \App\Enums\ComplaintStatus::badges();
+        $statusLabels = \App\Enums\ComplaintStatus::options();
         $priorityBadge = \App\Http\Controllers\Admin\ComplaintController::PRIORITY_BADGES;
         $priorityLabels = \App\Http\Controllers\Admin\ComplaintController::PRIORITIES;
         $peakBar = $peakBar ?? collect($bars)->sortByDesc('count')->first() ?? [
@@ -52,7 +52,9 @@
     </div>
 
     {{-- ============ start here: the one card a newcomer reads first ============ --}}
-    @php ($pendingWork = collect($attention)->filter(fn (array $a) => $a['count'] > 0))
+    @php
+        $pendingWork = collect($attention)->filter(fn (array $a) => $a['count'] > 0);
+    @endphp
 
     @if ($pendingWork->isEmpty())
         <div class="attn peace">
@@ -76,53 +78,6 @@
                 @endforeach
             </div>
         </div>
-    @endif
-
-    {{-- ============ city pulse (city admin only) ============ --}}
-    @if ($isCityWide)
-        <section class="card mb-3">
-            <div class="card-head">
-                <h2 class="card-title"><x-icon name="chart" /> Where the work is</h2>
-                <a href="{{ route('admin.barangays.index') }}" class="tiny">View all 18 &rarr;</a>
-            </div>
-            <div class="card-body">
-                @php ($busiest = $cityPulse['rows']->first())
-                @if (($cityPulse['totals']['open'] ?? 0) === 0)
-                    <p class="dim mb-0">No open cases in any barangay right now.</p>
-                @else
-                    <p class="small dim">
-                        <strong style="color:var(--text)">{{ $busiest['name'] }}</strong>
-                        carries the most with {{ $busiest['open'] }} open {{ \Illuminate\Support\Str::plural('case', $busiest['open']) }}.
-                    </p>
-
-                    <div class="stack" style="gap:.55rem">
-                        @foreach ($cityPulse['rows'] as $pulse)
-                            @if ($pulse['open'] === 0 && $pulse['docs'] === 0 && $pulse['waiting'] === 0)
-                                @continue
-                            @endif
-                            <a href="{{ route('admin.complaints.index', ['barangay' => $pulse['id']]) }}"
-                               class="row between items-center"
-                               style="text-decoration:none;padding:.3rem 0">
-                                <span class="row gap-1" style="min-width:8.5rem">
-                                    <span class="tiny bold" style="color:var(--text)">{{ $pulse['name'] }}</span>
-                                    @if ($pulse['urgent'] > 0)
-                                        <span class="badge badge-rose">{{ $pulse['urgent'] }} urgent</span>
-                                    @endif
-                                </span>
-                                <span class="grow" style="display:flex;align-items:center;gap:.6rem;margin-left:.6rem">
-                                    <span style="flex:1;height:7px;border-radius:99px;background:var(--border);overflow:hidden">
-                                        <span style="display:block;height:100%;width:{{ (int) round($pulse['open'] / $cityPulse['maxOpen'] * 100) }}%;background:var(--accent)"></span>
-                                    </span>
-                                    <span class="tiny mono dim" style="width:10.5rem;text-align:right;white-space:nowrap">
-                                        {{ $pulse['open'] }} open &middot; {{ $pulse['docs'] }} docs &middot; {{ $pulse['waiting'] }} queue
-                                    </span>
-                                </span>
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-        </section>
     @endif
 
     {{-- ============ headline numbers ============ --}}
@@ -179,7 +134,7 @@
             </div>
         </section>
 
-        <section class="card">
+        <section class="card tone-cyan">
             <div class="card-head">
                 <h2 class="card-title"><x-icon name="ticket" /> Today&rsquo;s queue</h2>
                 <a href="{{ route('admin.queue.index') }}" class="btn btn-sm btn-ghost">Control board</a>
@@ -215,7 +170,7 @@
                                 {{ $ticket->name_on_ticket }}
                                 <span class="tiny dim"> · {{ $ticket->serviceName() }}</span>
                             </span>
-                            <span class="tiny dim nowrap">~{{ $ticket->waitMinutes() }} min</span>
+                            <span class="tiny dim nowrap">~{{ $queueLineMetrics[$ticket->id]['wait'] ?? 0 }} min</span>
                         </div>
                     @empty
                         <p class="small dim mb-0">Nobody is in line right now.</p>
@@ -224,6 +179,69 @@
             </div>
         </section>
     </div>
+
+    {{-- ============ city pulse (city admin only) ============ --}}
+    {{-- Deliberately below the headline numbers and the queue: eighteen rows
+         of per-barangay bars used to sit between a newcomer and their own
+         numbers, so the first screen was the whole city's workload before it
+         was theirs. Capped at six rows, with a link to the rest. --}}
+    @if ($isCityWide)
+        @php
+            $pulseRows = collect($cityPulse['rows'])->filter(
+                fn (array $row) => $row['open'] > 0 || $row['docs'] > 0 || $row['waiting'] > 0
+            );
+        @endphp
+        <section class="card mb-3">
+            <div class="card-head">
+                <h2 class="card-title"><x-icon name="chart" /> Where the work is</h2>
+                <a href="{{ route('admin.barangays.index') }}" class="tiny">View all 18 &rarr;</a>
+            </div>
+            <div class="card-body">
+                @php
+                    $busiest = $cityPulse['rows']->first();
+                @endphp
+                @if (($cityPulse['totals']['open'] ?? 0) === 0)
+                    <p class="dim mb-0">No open cases in any barangay right now.</p>
+                @else
+                    <p class="small dim">
+                        <strong style="color:var(--text)">{{ $busiest['name'] }}</strong>
+                        carries the most with {{ $busiest['open'] }} open {{ \Illuminate\Support\Str::plural('case', $busiest['open']) }}.
+                    </p>
+
+                    <div class="stack" style="gap:.55rem">
+                        @foreach ($pulseRows->take(6) as $pulse)
+                            <a href="{{ route('admin.complaints.index', ['barangay' => $pulse['id']]) }}"
+                               class="row between items-center"
+                               style="text-decoration:none;padding:.3rem 0">
+                                <span class="row gap-1" style="min-width:8.5rem">
+                                    <span class="tiny bold" style="color:var(--text)">{{ $pulse['name'] }}</span>
+                                    @if ($pulse['urgent'] > 0)
+                                        <span class="badge badge-rose">{{ $pulse['urgent'] }} urgent</span>
+                                    @endif
+                                </span>
+                                <span class="grow" style="display:flex;align-items:center;gap:.6rem;margin-left:.6rem">
+                                    <span style="flex:1;height:7px;border-radius:99px;background:var(--border);overflow:hidden">
+                                        <span style="display:block;height:100%;width:{{ (int) round($pulse['open'] / $cityPulse['maxOpen'] * 100) }}%;background:var(--accent)"></span>
+                                    </span>
+                                    <span class="tiny mono dim" style="width:10.5rem;text-align:right;white-space:nowrap">
+                                        {{ $pulse['open'] }} open &middot; {{ $pulse['docs'] }} docs &middot; {{ $pulse['waiting'] }} queue
+                                    </span>
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+
+                    @if ($pulseRows->count() > 6)
+                        <p class="tiny dim mb-0 mt-2">
+                            &plus; {{ $pulseRows->count() - 6 }} more
+                            {{ \Illuminate\Support\Str::plural('barangay', $pulseRows->count() - 6) }} with work.
+                            <a href="{{ route('admin.barangays.index') }}">View all 18 &rarr;</a>
+                        </p>
+                    @endif
+                @endif
+            </div>
+        </section>
+    @endif
 
     {{-- ============ latest activity ============ --}}
     <div class="grid grid-23">
@@ -244,11 +262,11 @@
                     <table class="table">
                         <thead>
                             <tr>
-                                <th>Reference</th>
-                                <th>Complaint</th>
-                                <th>Priority</th>
-                                <th>Status</th>
-                                <th></th>
+                                <th scope="col">Reference</th>
+                                <th scope="col">Complaint</th>
+                                <th scope="col">Priority</th>
+                                <th scope="col">Status</th>
+                                <th scope="col"></th>
                             </tr>
                         </thead>
                         <tbody>

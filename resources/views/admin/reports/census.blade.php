@@ -18,7 +18,7 @@
     <section class="card" style="padding: 1.5rem;">
         <div class="table-wrap">
             <table class="table" style="width: 100%;">
-                <thead><tr><th>Name</th><th>Sex</th><th>Age</th><th>Barangay</th><th>Purok</th><th>Household</th></tr></thead>
+                <thead><tr><th scope="col">Name</th><th scope="col">Sex</th><th scope="col">Age</th><th scope="col">Barangay</th><th scope="col">Purok</th><th scope="col">Household</th></tr></thead>
                 <tbody>
                     @forelse ($records as $r)
                         <tr>

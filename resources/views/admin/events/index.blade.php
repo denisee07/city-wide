@@ -25,7 +25,7 @@
         @else
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>Title</th><th>Date</th><th>Location</th><th>Barangay</th><th>Status</th><th>Regs</th><th></th></tr></thead>
+                    <thead><tr><th scope="col">Title</th><th scope="col">Date</th><th scope="col">Location</th><th scope="col">Barangay</th><th scope="col">Status</th><th scope="col">Regs</th><th scope="col"></th></tr></thead>
                     <tbody>
                         @foreach ($events as $e)
                             <tr>

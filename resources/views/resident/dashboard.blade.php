@@ -7,7 +7,6 @@
 @section('topbar-title', 'Dashboard')
 
 @php($badge = fn (string $s) => match ($s) { 'received', 'pending', 'waiting' => 'badge-cyan', 'in_progress', 'under_review', 'confirmed', 'called', 'serving', 'ready_for_release' => 'badge-amber', 'approved', 'resolved', 'done', 'released', 'completed', 'found', 'open' => 'badge-green', 'rejected', 'closed', 'cancelled', 'no_show', 'skipped' => 'badge-rose', 'on_hold', 'claimed' => 'badge-violet', default => 'badge-neutral' })
-@php($step = fn (string $s) => match ($s) { 'in_progress', 'on_hold' => 2, 'resolved' => 3, 'closed' => 4, default => 1 })
 @php($categoryLabel = fn (string $c) => ucwords(str_replace('_', ' ', $c)))
 
 @section('content')
@@ -160,8 +159,9 @@
                                     </div>
 
                                     <div class="steps mt-2">
+                                        @php($stepsOn = \App\Enums\ComplaintStatus::stepFor($complaint->status))
                                         @for ($i = 1; $i <= 4; $i++)
-                                            <span class="st {{ $i <= $step($complaint->status) ? 'on' : '' }}"></span>
+                                            <span class="st {{ $i <= $stepsOn ? 'on' : '' }}"></span>
                                         @endfor
                                     </div>
                                 </div>
@@ -221,7 +221,7 @@
                  farm beside a navigation menu is how a panel starts to look
                  untrustworthy, so the panel is gone and the sidebar is the
                  single source of destinations. --}}
-            <div class="card">
+            <div class="card tone-cyan">
                 <div class="card-head">
                     <h2 class="card-title"><x-icon name="ticket" /> Today at the hall</h2>
                     <span class="badge badge-neutral"><span data-clock>--:--:--</span></span>
