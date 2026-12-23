@@ -276,7 +276,7 @@
 
                     /* Same token as the legend swatch beside the map, so the
                        pin and the label can never drift apart. */
-                    var pin = window.cssVar('--primary', '#22d3ee');
+                    var pin = window.cssVar('--primary', '#ffe600');
 
                     L.circleMarker([lat, lng], {
                         radius: 11,

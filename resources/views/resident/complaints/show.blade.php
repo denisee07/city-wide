@@ -238,7 +238,7 @@
         }).addTo(map);
 
         if (hasCoords) {
-            var pin = window.cssVar('--primary', '#22d3ee');
+            var pin = window.cssVar('--primary', '#ffe600');
             L.circleMarker([Number(data.lat), Number(data.lng)], {
                 radius: 9,
                 color: pin,

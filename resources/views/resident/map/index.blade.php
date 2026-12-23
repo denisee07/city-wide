@@ -32,9 +32,9 @@
 
                     <div class="map-legend">
                         <span><i style="background:#fb7185"></i> Urgent &amp; high priority reports</span>
-                        <span><i style="background:#fbbf24"></i> Medium priority reports</span>
+                        <span><i style="background:#fb923c"></i> Medium priority reports</span>
                         <span><i style="background:#60a5fa"></i> Low priority reports</span>
-                        <span><i style="background:#8b5cf6"></i> Barangay centre</span>
+                        <span><i style="background:#ff5a4f"></i> Barangay centre</span>
                         <span><i style="background:#34d399"></i> Community point</span>
                     </div>
                 </div>
@@ -125,7 +125,7 @@
 
         var priorityColor = function (priority) {
             if (priority === 'urgent' || priority === 'high') return '#fb7185';
-            if (priority === 'medium') return '#fbbf24';
+            if (priority === 'medium') return '#fb923c';
             return '#60a5fa';
         };
 
@@ -139,9 +139,9 @@
         /* barangay centre marker */
         L.circleMarker(CENTER, {
             radius: 8,
-            color: '#8b5cf6',
+            color: '#ff5a4f',
             weight: 3,
-            fillColor: '#8b5cf6',
+            fillColor: '#ff5a4f',
             fillOpacity: 0.4
         }).addTo(map).bindPopup('<strong>Barangay Hall</strong><br><span class="muted">Barangay centre</span>');
 

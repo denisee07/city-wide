@@ -139,7 +139,7 @@
 
                 function refreshColors() {
                     Object.keys(STATUS_TOKENS).forEach(function (key) {
-                        colors[key] = window.cssVar(STATUS_TOKENS[key], '#22d3ee');
+                        colors[key] = window.cssVar(STATUS_TOKENS[key], '#ffe600');
                     });
                     colors.point = window.cssVar('--info', '#60a5fa');
                 }

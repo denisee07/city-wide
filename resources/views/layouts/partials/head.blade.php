@@ -4,7 +4,7 @@
 
 <title>@yield('title', config('app.name'))</title>
 
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%2322d3ee'/><text x='50' y='68' font-size='52' font-family='Segoe UI,sans-serif' font-weight='800' text-anchor='middle' fill='%2306121a'>BS</text></svg>">
+<link rel="icon" type="image/png" href="{{ asset('img/santa-rosa-seal.png') }}">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

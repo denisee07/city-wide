@@ -7,7 +7,7 @@
 
 <nav class="site-nav">
     <a href="{{ route('home') }}" class="row items-center" style="gap:.7rem">
-        <x-brand-mark :size="34" :radius="10" />
+        <x-brand-mark :size="34" />
         <span>
             <span class="brand-name" style="display:block">{{ config('app.name') }}</span>
             <span class="brand-sub">Barangay e-Governance</span>
@@ -43,7 +43,7 @@
     <div class="cols">
         <div>
             <div class="row items-center" style="gap:.6rem;margin-bottom:.8rem">
-                <x-brand-mark :size="34" :radius="10" />
+                <x-brand-mark :size="34" />
                 <strong>{{ config('app.name') }}</strong>
             </div>
             <p class="small muted" style="max-width:34ch">

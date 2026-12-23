@@ -28,7 +28,7 @@
                             <a href="{{ $item['csv'] }}" class="btn btn-sm btn-ghost">
                                 <x-icon name="download" size="14" /> CSV
                             </a>
-                            <a href="{{ $item['route'] }}" class="badge report-btn" style="background: rgba(34,211,238,0.08); border: 1px solid var(--primary); color: var(--primary); font-size: 0.75rem; text-decoration: none; padding: 0.35rem 0.85rem; border-radius: 9999px; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.35rem; transition: all 0.15s ease;">
+                            <a href="{{ $item['route'] }}" class="badge report-btn" style="background: rgba(255,230,0,0.08); border: 1px solid var(--primary); color: var(--primary); font-size: 0.75rem; text-decoration: none; padding: 0.35rem 0.85rem; border-radius: 9999px; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.35rem; transition: all 0.15s ease;">
                                 CLICK TO VIEW &rarr;
                             </a>
                         </div>

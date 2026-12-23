@@ -66,7 +66,7 @@
                 </thead>
                 <tbody>
                     @forelse ($rows as $row)
-                        <tr @if ($focusId === $row['id']) style="background:rgba(34,211,238,.06)" @endif>
+                        <tr @if ($focusId === $row['id']) style="background:rgba(255,230,0,.06)" @endif>
                             <td>
                                 <div class="row gap-1">
                                     <span class="badge badge-neutral">{{ $row['id'] }}</span>

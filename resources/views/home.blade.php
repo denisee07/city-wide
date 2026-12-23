@@ -544,13 +544,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* The legend above this map names three colours; they come from the same
        tokens here, so the swatches and the pins cannot disagree. */
-    var cityPin = window.cssVar('--primary', '#22d3ee');
-    var landmarkPin = window.cssVar('--accent', '#8b5cf6');
+    var cityPin = window.cssVar('--primary', '#ffe600');
+    var landmarkPin = window.cssVar('--accent', '#ff5a4f');
     var urgentPin = window.cssVar('--danger', '#fb7185');
     var routinePin = window.cssVar('--info', '#60a5fa');
 
     L.circleMarker(CENTER, {
-        radius: 9, color: '#04121a', weight: 2, fillColor: cityPin, fillOpacity: 1
+        radius: 9, color: '#1a1300', weight: 2, fillColor: cityPin, fillOpacity: 1
     }).addTo(map).bindPopup('<strong>' + esc(barangayName) + '</strong><br>' + esc(barangayAddress));
 
     function fetchJson(url) {
@@ -562,7 +562,7 @@ document.addEventListener('DOMContentLoaded', function () {
     fetchJson('{{ url('/api/map/points') }}').then(function (points) {
         (points || []).forEach(function (p) {
             L.circleMarker([p.latitude, p.longitude], {
-                radius: 7, color: '#04121a', weight: 2, fillColor: landmarkPin, fillOpacity: .95
+                radius: 7, color: '#1a1300', weight: 2, fillColor: landmarkPin, fillOpacity: .95
             }).addTo(map).bindPopup('<strong>' + esc(p.label) + '</strong>');
         });
     });
@@ -571,7 +571,7 @@ document.addEventListener('DOMContentLoaded', function () {
         (items || []).forEach(function (c) {
             var color = (c.priority === 'urgent' || c.priority === 'high') ? urgentPin : routinePin;
             L.circleMarker([c.latitude, c.longitude], {
-                radius: 6, color: '#04121a', weight: 2, fillColor: color, fillOpacity: .95
+                radius: 6, color: '#1a1300', weight: 2, fillColor: color, fillOpacity: .95
             }).addTo(map).bindPopup(
                 '<strong>' + esc(c.title) + '</strong><br>' +
                 esc(c.reference_no) + ' &middot; ' + esc(c.location) + '<br>' +

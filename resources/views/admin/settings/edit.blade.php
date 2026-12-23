@@ -66,9 +66,7 @@
                     </div>
                     <div class="card-body">
                         <div class="row gap-2 items-start">
-                            <span class="brand-mark" style="width:52px;height:52px;font-size:1.1rem">
-                                {{ strtoupper(substr(preg_split('/\s+/', trim($settings['barangay_name'] ?? 'Barangay'))[0] ?? 'B', 0, 2)) }}
-                            </span>
+                            <x-brand-mark :size="52" />
                             <div class="grow" style="min-width:0">
                                 <div class="bold" style="font-size:1.05rem">{{ $settings['barangay_name'] ?? 'Santa Rosa City' }}</div>
                                 <div class="small muted">{{ $settings['barangay_address'] ?? 'Barangay Hall address' }}</div>

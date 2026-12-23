@@ -45,7 +45,7 @@
     <aside class="auth-aside">
         <div>
             <a href="{{ route('home') }}" class="aside-brand">
-                <x-brand-mark :size="38" :radius="11" />
+                <x-brand-mark :size="38" />
                 <span>
                     <span class="brand-name" style="display:block">{{ config('app.name') }}</span>
                     <span class="brand-sub">Barangay e-Governance</span>
