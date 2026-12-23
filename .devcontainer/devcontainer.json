@@ -1,0 +1,19 @@
+{
+    "name": "Santa Rosa City e-Services",
+    "image": "mcr.microsoft.com/devcontainers/php:1-8.2-bookworm",
+
+    // setup.sh runs once when the codespace is created: MariaDB, .env, Composer,
+    // migrations and demo data. start.sh runs on every start: MariaDB, APP_URL
+    // for this codespace's https address, and the Laravel server on port 8000.
+    "postCreateCommand": "bash .devcontainer/setup.sh",
+    "postStartCommand": "bash .devcontainer/start.sh",
+
+    "forwardPorts": [8000],
+    "portsAttributes": {
+        "8000": {
+            "label": "City Wide (Laravel)",
+            "onAutoForward": "openBrowser",
+            "visibility": "public"
+        }
+    }
+}

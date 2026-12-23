@@ -18,6 +18,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
         ]);
 
+        // Codespaces (and most managed hosts) end TLS at a proxy in front of
+        // PHP and pass the original scheme and host in X-Forwarded-* headers.
+        // Trusting those makes route() and asset() generate the real
+        // https://<codespace>-8000.app.github.dev URLs instead of
+        // http://127.0.0.1:8000.
+        $middleware->trustProxies(at: '*');
+
         $middleware->redirectGuestsTo(fn () => route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

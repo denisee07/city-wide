@@ -87,6 +87,37 @@ then open <http://localhost/brgy>. With Apache you **must** run
 `php artisan config:cache` (next section).
 
 
+## Run in GitHub Codespaces (cloud preview)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/denisee07/city-wide)
+
+A codespace is a cloud copy of this repository with PHP 8.2, MariaDB and the
+app already running — nothing to install on your PC. Click the badge above (or
+the repo's **Code → Codespaces → Create codespace on master**) and wait for the
+first build, about two minutes: it installs MariaDB, Composer packages, runs
+the migrations and seeds the demo accounts.
+
+When it finishes, port **8000** opens automatically. `.devcontainer/devcontainer.json`
+marks it **public**, so the forwarded link
+`https://<codespace>-8000.app.github.dev` works for anyone you share it with.
+If no browser opens, go to the **Ports** tab, right-click port 8000 →
+*Port Visibility → Public*, then click the forwarded address.
+
+- Sign in with the seeded accounts: `city.admin@barangay.gov` / `password`
+  (city administrator) or `maria.santos@residents.ph` / `password` (resident).
+- GitHub stops an idle codespace after 30 minutes; reopen it from
+  <https://github.com/codespaces> and the app comes back up by itself. The
+  database keeps its data while the codespace exists.
+- Personal accounts get a monthly free allowance for 2-core codespaces.
+  Delete the codespace from <https://github.com/codespaces> when you are done
+  to stop using it.
+- Everything Codespaces needs lives in `.devcontainer/` (`devcontainer.json`,
+  `setup.sh` for the one-time setup, `start.sh` to restart the web server by
+  hand at any time).
+- The preview is public: anyone with the link can open the demo accounts and
+  see the seeded data. Do not enter real resident data in a shared codespace.
+
+
 ## Why `config:cache` is required here
 
 Apache runs PHP as **mod_php under the threaded `mpm_winnt` MPM**, so all
