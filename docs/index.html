@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Rosa City e-Services — City Wide</title>
+<meta name="description" content="City Wide is a barangay e-services portal for the 18 barangays of Santa Rosa City, Laguna: complaints, certificates, appointments, queueing, announcements and more.">
+<meta property="og:title" content="Santa Rosa City e-Services — City Wide">
+<meta property="og:description" content="Every barangay transaction, without the queue. A Laravel 12 + MySQL portal with a resident interface and a city administrator console.">
+<meta property="og:image" content="img/home.jpg">
+<link rel="icon" href="img/santa-rosa-seal.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+    <div class="wrap head-in">
+        <a class="brand" href="./" aria-label="City Wide home">
+            <img src="img/santa-rosa-seal.png" alt="" width="40" height="40">
+            <span>
+                <strong>Santa Rosa City</strong>
+                <small>Barangay E-Governance</small>
+            </span>
+        </a>
+        <nav aria-label="Page sections">
+            <a href="#features">Features</a>
+            <a href="#screens">Screens</a>
+            <a href="#accessibility">Accessibility</a>
+            <a href="#run">Run it</a>
+            <a href="#docs">Docs</a>
+        </nav>
+        <a class="btn btn-sm" href="https://codespaces.new/denisee07/city-wide" target="_blank" rel="noopener">Open live demo</a>
+    </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+    <div class="wrap hero-in">
+        <div class="hero-copy">
+            <p class="eyebrow">Barangay digital front desk &middot; Laguna</p>
+            <h1>Every barangay transaction, <em>without the queue.</em></h1>
+            <p class="lede">
+                Complaints, certificates, appointments, queue numbers, announcements and
+                livelihood listings for the 18 barangays of Santa Rosa City &mdash; filed
+                online, tracked in real time, and claimed at the counter only when ready.
+            </p>
+            <div class="actions">
+                <a class="btn" href="https://codespaces.new/denisee07/city-wide" target="_blank" rel="noopener">Launch the live app</a>
+                <a class="btn ghost" href="#screens">See the screens</a>
+                <a class="btn ghost" href="Citywide-Documentation.pdf">Documentation (PDF)</a>
+            </div>
+            <ul class="chips" aria-label="Technology">
+                <li>Laravel 12 &middot; PHP 8.2</li>
+                <li>MySQL / MariaDB</li>
+                <li>No build step</li>
+                <li>Two interfaces</li>
+            </ul>
+        </div>
+        <figure class="hero-shot">
+            <img src="img/home.jpg" width="1280" height="885" alt="The public landing page with a live queue board showing now-serving, waiting, called and served counts.">
+            <figcaption>The public site, with the live queue board refreshing on its own.</figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="note">
+    <div class="wrap note-in">
+        <p>
+            <strong>About this page.</strong> It is a static project site hosted on GitHub Pages, which
+            can only serve files like HTML, CSS and images &mdash; so the Laravel application itself is not
+            running here. To try the real thing, open the free cloud demo above (a GitHub Codespace starts
+            the app, database and seed data for you), or run it locally on any PHP&nbsp;8.2 + MySQL machine.
+        </p>
+    </div>
+</section>
+
+<section id="features" class="wrap section">
+    <p class="eyebrow">Features</p>
+    <h2>Two interfaces, one record</h2>
+    <p class="section-lede">
+        Residents get a portal of their own; city administrators get a console that sees all
+        18 barangays or any one of them. Both work from the same database, so a complaint filed at
+        midnight is already on the dashboard in the morning.
+    </p>
+
+    <div class="grid features">
+        <article class="card">
+            <span class="num">01</span>
+            <h3>Resident portal</h3>
+            <p>Dashboard, complaints, document requests and certificates, appointments, queue
+               tickets, Ayuda assistance, events, jobs, announcements, lost &amp; found,
+               the Freedom Wall, a barangay map and an emergency line.</p>
+        </article>
+        <article class="card">
+            <span class="num">02</span>
+            <h3>City Administrator console</h3>
+            <p>One dashboard for all 18 barangays or a single one: open complaints, pending
+               document requests, appointments awaiting confirmation, active advisories,
+               census and queue control &mdash; with a barangay scope filter everywhere.</p>
+        </article>
+        <article class="card">
+            <span class="num">03</span>
+            <h3>Unique QR identity</h3>
+            <p>Every resident gets a permanent, scannable <code>RES-&hellip;</code> code, issued
+               automatically and printable as a card. Officials scan it at the counter to pull up
+               the right person in seconds; it is never assigned to non-residents.</p>
+        </article>
+        <article class="card">
+            <span class="num">04</span>
+            <h3>Camera scanning</h3>
+            <p>The assistance and events desks can read a resident's QR with the device camera
+               and submit automatically. Browsers without the camera API fall back to typing
+               the code, with a clear explanation instead of a dead button.</p>
+        </article>
+        <article class="card">
+            <span class="num">05</span>
+            <h3>Resident lookup</h3>
+            <p>Scan or paste a code &mdash; or search a name, e-mail, mobile number or purok &mdash; and
+               see one resident's identity, registration point on a map, counts per service and
+               their five most recent records across every desk.</p>
+        </article>
+        <article class="card">
+            <span class="num">06</span>
+            <h3>Reports &amp; CSV export</h3>
+            <p>Five printable reports (census, residents, beneficiaries, attendance, emergency)
+               download as Excel-safe CSV: UTF-8 with BOM, CRLF line endings and formula-injection
+               guards on user-typed cells. Printable certificates share one template across portals.</p>
+        </article>
+        <article class="card">
+            <span class="num">07</span>
+            <h3>Display &amp; accessibility</h3>
+            <p>A Display button on every surface offers City and Terminal themes, four text sizes,
+               high contrast, reduced motion, underlined links and 44&nbsp;px tap targets &mdash; stored per
+               device so they apply before sign-in and without a flash.</p>
+        </article>
+        <article class="card">
+            <span class="num">08</span>
+            <h3>Small things that add up</h3>
+            <p>Search as you type, draft autosave with an unsaved-changes warning, a double-submit
+               guard on every form, a validation summary that scrolls to the first wrong field,
+               and a skip-to-content link as the first Tab stop.</p>
+        </article>
+    </div>
+</section>
+
+<section id="screens" class="wrap section">
+    <p class="eyebrow">Screens</p>
+    <h2>Inside the system</h2>
+    <p class="section-lede">Captured from the running application with the seeded demo data.</p>
+
+    <div class="grid shots">
+        <figure class="shot">
+            <img src="img/resident-dashboard.jpg" width="1292" height="892" loading="lazy" alt="Resident dashboard with open complaints, document requests, upcoming appointments and a queue card, next to the latest complaints and announcements.">
+            <figcaption><strong>Resident dashboard.</strong> What a resident sees on sign-in: counts, latest complaints with status, announcements and today's queue.</figcaption>
+        </figure>
+        <figure class="shot">
+            <img src="img/resident-qr.jpg" width="1292" height="892" loading="lazy" alt="The My QR Code page showing a printed QR card for Maria L. Santos of Kanluran, Purok 1, with the code RES-AEB0BDA307F86F402AEB.">
+            <figcaption><strong>My resident QR code.</strong> A printable, scannable identity card tied to one resident account.</figcaption>
+        </figure>
+        <figure class="shot">
+            <img src="img/admin-dashboard.jpg" width="1292" height="892" loading="lazy" alt="City Administrator dashboard showing counts for open complaints, document requests, appointments, registered residents, job posts and census records, plus complaints by status and today's queue.">
+            <figcaption><strong>City Administrator dashboard.</strong> Needs-your-attention counters, service totals, complaints by status and the live queue.</figcaption>
+        </figure>
+        <figure class="shot">
+            <img src="img/resident-lookup.jpg" width="1292" height="892" loading="lazy" alt="Resident lookup page with a search field, a Scan with camera button and a table of residents showing barangay, contact and on-file counts.">
+            <figcaption><strong>Resident lookup.</strong> Search by name, e-mail, mobile or <code>RES-</code> code &mdash; or scan a QR card with the camera.</figcaption>
+        </figure>
+    </div>
+</section>
+
+<section id="accessibility" class="wrap section">
+    <div class="split">
+        <div>
+            <p class="eyebrow">Accessibility</p>
+            <h2>Built to be read by everyone</h2>
+            <p class="section-lede">
+                The Display panel is reachable before sign-in because someone who needs larger
+                text or high contrast needs it on the login page too. Settings are real radio
+                buttons and checkboxes, so keyboard and screen-reader use works without extra code.
+            </p>
+            <ul class="ticks">
+                <li><strong>Themes</strong> &mdash; the default City palette, or a monochrome Terminal theme with no gradients, glow or blur.</li>
+                <li><strong>Text size</strong> &mdash; Small, Normal, Large or Extra large, scaling the whole interface from the root.</li>
+                <li><strong>High contrast</strong> &mdash; flat pure-black fields, white text, decoration removed.</li>
+                <li><strong>Motion</strong> &mdash; follows the operating system by default, with Reduce and Allow overrides.</li>
+                <li><strong>Underline links</strong> &mdash; colour alone is never the only signal.</li>
+                <li><strong>Bigger tap targets</strong> &mdash; a 44&nbsp;px minimum on small controls.</li>
+                <li><strong>Keyboard &amp; screen readers</strong> &mdash; skip link, visible focus, <code>aria-invalid</code> on the first bad field, and summaries that announce what went wrong.</li>
+            </ul>
+        </div>
+        <div class="card panel-card">
+            <h3>Display panel</h3>
+            <p class="small">Available in the top bar of both portals, the public site nav and both sign-in screens.</p>
+            <dl class="kv">
+                <div><dt>Preferences</dt><dd>6 independent settings</dd></div>
+                <div><dt>Stored</dt><dd>Per device, in <code>localStorage</code></dd></div>
+                <div><dt>Applied</dt><dd>Before first paint</dd></div>
+                <div><dt>Reset</dt><dd>One button restores defaults</dd></div>
+                <div><dt>Auth needed</dt><dd>No</dd></div>
+            </dl>
+        </div>
+    </div>
+</section>
+
+<section id="run" class="wrap section">
+    <p class="eyebrow">Run it</p>
+    <h2>Try the live app, or run it locally</h2>
+    <div class="grid two">
+        <article class="card step-card">
+            <h3>In the browser (free)</h3>
+            <ol class="steps">
+                <li>Open <a href="https://codespaces.new/denisee07/city-wide" target="_blank" rel="noopener">codespaces.new/denisee07/city-wide</a> and sign in to GitHub.</li>
+                <li>Wait for setup to finish; the app opens on port 8000. If the tab does not open, use the <em>Ports</em> tab and open port 8000.</li>
+                <li>Sign in with a seeded account below.</li>
+            </ol>
+            <p class="small">A Codespace sleeps after 30 minutes idle and restarts itself on the next visit. Delete it from <a href="https://github.com/codespaces" target="_blank" rel="noopener">github.com/codespaces</a> when you are done.</p>
+            <table class="creds">
+                <caption class="sr-only">Seeded demo accounts</caption>
+                <thead><tr><th scope="col">Role</th><th scope="col">E-mail</th><th scope="col">Password</th></tr></thead>
+                <tbody>
+                    <tr><td>City Administrator</td><td><code>city.admin@barangay.gov</code></td><td><code>password</code></td></tr>
+                    <tr><td>Resident</td><td><code>maria.santos@residents.ph</code></td><td><code>password</code></td></tr>
+                </tbody>
+            </table>
+        </article>
+        <article class="card step-card">
+            <h3>On your own machine</h3>
+            <p class="small">PHP 8.2+ with <code>pdo_mysql</code>, a MySQL/MariaDB server, and Composer. Node is not needed.</p>
+<pre><code>composer install
+copy .env.example .env
+php artisan key:generate
+# create an empty database named brgy_based, then:
+php artisan migrate --seed
+php artisan serve</code></pre>
+            <p class="small">The full setup notes, barangay filter rules and design notes live in the
+               <a href="https://github.com/denisee07/city-wide#readme" target="_blank" rel="noopener">README</a>.</p>
+        </article>
+    </div>
+</section>
+
+<section id="docs" class="wrap section">
+    <p class="eyebrow">Documentation</p>
+    <h2>Take it with you</h2>
+    <div class="grid docs">
+        <a class="card link-card" href="Citywide-Documentation.pdf">
+            <span class="k">PDF</span>
+            <h3>Citywide Documentation</h3>
+            <p>The system documentation: scope, architecture, modules and screens.</p>
+            <span class="go">Open the PDF &rarr;</span>
+        </a>
+        <a class="card link-card" href="https://github.com/denisee07/city-wide#readme" target="_blank" rel="noopener">
+            <span class="k">README</span>
+            <h3>Setup &amp; operations</h3>
+            <p>Requirements, setup, sign-in, access control, the barangay filter and certificates.</p>
+            <span class="go">Read on GitHub &rarr;</span>
+        </a>
+        <a class="card link-card" href="https://github.com/denisee07/city-wide/blob/master/CHANGELOG.md" target="_blank" rel="noopener">
+            <span class="k">CHANGELOG</span>
+            <h3>What changed</h3>
+            <p>The latest round of features and bug fixes, in plain language.</p>
+            <span class="go">Read the changelog &rarr;</span>
+        </a>
+        <a class="card link-card" href="https://github.com/denisee07/city-wide" target="_blank" rel="noopener">
+            <span class="k">SOURCE</span>
+            <h3>denisee07/city-wide</h3>
+            <p>Laravel 12 application, database migrations, seeders and tests.</p>
+            <span class="go">View the repository &rarr;</span>
+        </a>
+    </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+    <div class="wrap foot-in">
+        <div class="brand">
+            <img src="img/santa-rosa-seal.png" alt="" width="32" height="32">
+            <span><strong>Santa Rosa City e-Services</strong><small>City Wide</small></span>
+        </div>
+        <p class="small">
+            A barangay e-services portal for Santa Rosa City, Laguna. Built with Laravel 12, PHP 8.2,
+            MySQL and a hand-written CSS design system. This page is a static project overview.
+        </p>
+    </div>
+</footer>
+
+</body>
+</html>
