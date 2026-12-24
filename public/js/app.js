@@ -358,7 +358,16 @@
             /* querySelectorAll, not querySelector: a selector like
                [data-status-cell] often marks several badges on one page and
                every one of them must move together. */
-            nodes.forEach(function (node) { node.innerHTML = p.html; });
+            nodes.forEach(function (node) {
+                node.innerHTML = p.html;
+                if (lessMotion()) return;
+                var badge = node.matches('.badge') ? node : node.querySelector('.badge');
+                if (!badge) return;
+                badge.classList.remove('is-updated');
+                void badge.offsetWidth;              /* restart the pulse */
+                badge.classList.add('is-updated');
+                setTimeout(function () { badge.classList.remove('is-updated'); }, 800);
+            });
         });
     }
 
@@ -1156,17 +1165,86 @@
         e.returnValue = '';
     });
 
+    /* ---------- motion: count-up, scroll reveal, reduced motion ----------
+       All animation is optional feedback. This check reads the same switches
+       the stylesheet does: the in-app Reduce motion choice (data-motion),
+       then the operating system preference while the choice is on Auto. */
+    function lessMotion() {
+        var pref = document.documentElement.getAttribute('data-motion');
+        if (pref === 'reduce') return true;
+        if (pref === 'full') return false;
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function countUp(el) {
+        var raw = (el.textContent || '').trim();
+        if (!/^\d[\d,]*$/.test(raw)) return;      /* '—' or 'A-006': leave it */
+        var target = parseInt(raw.replace(/,/g, ''), 10);
+        if (isNaN(target) || target < 2) return;  /* 0 and 1 need no show */
+        var start = null;
+        var run = 300 + Math.min(target * 6, 250);
+        function frame(now) {
+            if (start === null) start = now;
+            var t = Math.min((now - start) / run, 1);
+            var eased = 1 - Math.pow(1 - t, 3);
+            el.textContent = Math.round(target * eased).toLocaleString('en-US');
+            if (t < 1) requestAnimationFrame(frame);
+            else el.textContent = target.toLocaleString('en-US');
+        }
+        el.textContent = '0';
+        requestAnimationFrame(frame);
+    }
+
+    function initCountUp() {
+        if (lessMotion() || !window.requestAnimationFrame) return;
+        document.querySelectorAll('[data-count-up]').forEach(countUp);
+    }
+
+    /* Home-page scroll reveal. Only items still below the fold are hidden, and
+       the classes come off once the item arrives so its own hover styles keep
+       working. Without JS, or with reduced motion, nothing is hidden. */
+    function initReveal() {
+        if (lessMotion() || !('IntersectionObserver' in window)) return;
+        var items = document.querySelectorAll(
+            '.section-head, .feature-card, .announce-card, .job-card, .section .card'
+        );
+        if (!items.length) return;
+
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                var el = entry.target;
+                el.classList.add('is-in');
+                io.unobserve(el);
+                setTimeout(function () { el.classList.remove('reveal', 'is-in'); }, 320);
+            });
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+
+        items.forEach(function (el) {
+            if (el.getBoundingClientRect().top < window.innerHeight * 0.95) return;
+            el.classList.add('reveal');
+            io.observe(el);
+        });
+    }
+
+    function bootMotion() {
+        initCountUp();
+        initReveal();
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
             bootPasswordMeters();
             bootPasswordToggles();
             bootDrafts();
             focusFirstError();
+            bootMotion();
         });
     } else {
         bootPasswordMeters();
         bootPasswordToggles();
         bootDrafts();
         focusFirstError();
+        bootMotion();
     }
 })();

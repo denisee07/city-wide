@@ -18,10 +18,10 @@
 
     {{-- stats --}}
     <div class="stats">
-        <div class="stat"><div class="label">Total records</div><div class="value">{{ $stats['total'] }}</div></div>
-        <div class="stat"><div class="label">Male</div><div class="value">{{ $stats['male'] }}</div></div>
-        <div class="stat"><div class="label">Female</div><div class="value">{{ $stats['female'] }}</div></div>
-        <div class="stat"><div class="label">Households</div><div class="value">{{ $stats['households'] }}</div></div>
+        <div class="stat"><div class="stat-label">Total records</div><div class="stat-value" data-count-up>{{ $stats['total'] }}</div></div>
+        <div class="stat"><div class="stat-label">Male</div><div class="stat-value" data-count-up>{{ $stats['male'] }}</div></div>
+        <div class="stat"><div class="stat-label">Female</div><div class="stat-value" data-count-up>{{ $stats['female'] }}</div></div>
+        <div class="stat"><div class="stat-label">Households</div><div class="stat-value" data-count-up>{{ $stats['households'] }}</div></div>
     </div>
 
     <form method="GET" action="{{ route('admin.census.index') }}">

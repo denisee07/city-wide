@@ -6,9 +6,10 @@
 
 <link rel="icon" type="image/png" href="{{ asset('img/santa-rosa-seal.png') }}">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+{{-- Fonts are served from public/fonts by app.css, so the page has no
+     third-party request blocking the first paint. --}}
+<link rel="preload" href="{{ asset('fonts/inter-var.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ asset('fonts/bricolage-grotesque-var.woff2') }}" as="font" type="font/woff2" crossorigin>
 
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
 

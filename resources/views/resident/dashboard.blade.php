@@ -83,19 +83,19 @@
     <div class="stats">
         <div class="stat tone-cyan">
             <div class="stat-label">Open complaints</div>
-            <div class="stat-value">{{ $openComplaints }}</div>
+            <div class="stat-value" data-count-up>{{ $openComplaints }}</div>
             <div class="stat-meta">{{ $openComplaints > 0 ? 'Being tracked by the barangay' : 'No active reports' }}</div>
         </div>
 
         <div class="stat tone-violet">
             <div class="stat-label">Document requests</div>
-            <div class="stat-value">{{ $activeDocuments }}</div>
+            <div class="stat-value" data-count-up>{{ $activeDocuments }}</div>
             <div class="stat-meta">{{ $activeDocuments > 0 ? 'In the records pipeline' : 'Nothing in the pipeline' }}</div>
         </div>
 
         <div class="stat tone-green">
             <div class="stat-label">Upcoming appointments</div>
-            <div class="stat-value">{{ $upcomingAppointments->count() }}</div>
+            <div class="stat-value" data-count-up>{{ $upcomingAppointments->count() }}</div>
             <div class="stat-meta">
                 @if ($nextAppointment)
                     Next: {{ $nextAppointment->appointment_date->format('M d') }} · {{ $nextAppointment->time_slot }}
@@ -245,7 +245,7 @@
                         <a href="{{ route('resident.queue.index') }}" class="btn btn-sm btn-block mt-2">Open queue board</a>
                     @else
                         <p class="small muted">You are not in today's queue. Taking a number online saves you a trip to the window.</p>
-                        <a href="{{ route('resident.queue.index') }}" class="btn btn-primary btn-block">
+                        <a href="{{ route('resident.queue.index') }}" class="btn btn-block">
                             <x-icon name="ticket" /> Take a number
                         </a>
                     @endif
@@ -273,7 +273,7 @@
                         <a href="{{ route('resident.appointments.index') }}" class="btn btn-sm btn-block mt-2">Manage appointments</a>
                     @else
                         <p class="small muted">No upcoming appointment. Reserve a time slot with the barangay hall, health center or SK office.</p>
-                        <a href="{{ route('resident.appointments.create') }}" class="btn btn-accent btn-block">
+                        <a href="{{ route('resident.appointments.create') }}" class="btn btn-block">
                             <x-icon name="calendar" /> Book a time slot
                         </a>
                     @endif

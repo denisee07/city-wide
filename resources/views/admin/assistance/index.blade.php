@@ -14,10 +14,10 @@
     </div>
 
     <div class="stats">
-        <div class="stat"><div class="label">Programs</div><div class="value">{{ $stats['programs'] }}</div></div>
-        <div class="stat"><div class="label">Beneficiaries</div><div class="value">{{ $stats['beneficiaries'] }}</div></div>
-        <div class="stat"><div class="label">Claimed</div><div class="value">{{ $stats['claimed'] }}</div></div>
-        <div class="stat"><div class="label">Pending</div><div class="value">{{ $stats['pending'] }}</div></div>
+        <div class="stat"><div class="stat-label">Programs</div><div class="stat-value" data-count-up>{{ $stats['programs'] }}</div></div>
+        <div class="stat"><div class="stat-label">Beneficiaries</div><div class="stat-value" data-count-up>{{ $stats['beneficiaries'] }}</div></div>
+        <div class="stat"><div class="stat-label">Claimed</div><div class="stat-value" data-count-up>{{ $stats['claimed'] }}</div></div>
+        <div class="stat"><div class="stat-label">Pending</div><div class="stat-value" data-count-up>{{ $stats['pending'] }}</div></div>
     </div>
 
     <section class="card">

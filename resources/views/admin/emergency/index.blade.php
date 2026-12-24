@@ -11,10 +11,10 @@
     </div>
 
     <div class="stats">
-        <div class="stat"><div class="label">Total</div><div class="value">{{ $stats['total'] }}</div></div>
-        <div class="stat"><div class="label">Active</div><div class="value">{{ $stats['active'] }}</div></div>
-        <div class="stat"><div class="label">Critical</div><div class="value">{{ $stats['critical'] }}</div></div>
-        <div class="stat"><div class="label">Resolved</div><div class="value">{{ $stats['resolved'] }}</div></div>
+        <div class="stat"><div class="stat-label">Total</div><div class="stat-value" data-count-up>{{ $stats['total'] }}</div></div>
+        <div class="stat"><div class="stat-label">Active</div><div class="stat-value" data-count-up>{{ $stats['active'] }}</div></div>
+        <div class="stat"><div class="stat-label">Critical</div><div class="stat-value" data-count-up>{{ $stats['critical'] }}</div></div>
+        <div class="stat"><div class="stat-label">Resolved</div><div class="stat-value" data-count-up>{{ $stats['resolved'] }}</div></div>
     </div>
 
     <form method="GET" action="{{ route('admin.emergency.index') }}">

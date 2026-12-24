@@ -88,7 +88,7 @@
                     <span class="stat-label">{{ $stat['label'] }}</span>
                     <x-icon name="{{ $stat['icon'] }}" size="16" class="dim" />
                 </div>
-                <div class="stat-value">{{ $stat['value'] }}</div>
+                <div class="stat-value" data-count-up>{{ $stat['value'] }}</div>
                 <div class="stat-meta">{{ $stat['meta'] }}</div>
             </a>
         @endforeach

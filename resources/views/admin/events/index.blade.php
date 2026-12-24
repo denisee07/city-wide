@@ -14,9 +14,9 @@
     </div>
 
     <div class="stats">
-        <div class="stat"><div class="label">Events</div><div class="value">{{ $stats['events'] }}</div></div>
-        <div class="stat"><div class="label">Registrations</div><div class="value">{{ $stats['registrations'] }}</div></div>
-        <div class="stat"><div class="label">Attended</div><div class="value">{{ $stats['attended'] }}</div></div>
+        <div class="stat"><div class="stat-label">Events</div><div class="stat-value" data-count-up>{{ $stats['events'] }}</div></div>
+        <div class="stat"><div class="stat-label">Registrations</div><div class="stat-value" data-count-up>{{ $stats['registrations'] }}</div></div>
+        <div class="stat"><div class="stat-label">Attended</div><div class="stat-value" data-count-up>{{ $stats['attended'] }}</div></div>
     </div>
 
     <section class="card">
