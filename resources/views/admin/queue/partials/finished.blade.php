@@ -4,7 +4,7 @@
 --}}
             <div class="card-head">
                 <h2 class="card-title"><x-icon name="clipboard" /> Finished today</h2>
-                <span class="badge badge-green">{{ $doneCount }} served</span>
+                <span class="badge badge-green"><span id="finishedServedCount" data-count-up>{{ $doneCount }}</span> served</span>
             </div>
 
             @if ($finished->isEmpty())

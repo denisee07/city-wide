@@ -10,13 +10,25 @@ class MapController extends Controller
 {
     public function index(): View
     {
-        /* The resident board spans the whole city, so it opens on Santa Rosa. */
-        [$latitude, $longitude] = Barangay::CITY_CENTER;
+        /* Open on the resident's own barangay when one is on file; the view
+           offers a "Whole city" toggle to widen the map to all 18. */
+        $barangay = auth()->user()?->barangay;
+
+        [$latitude, $longitude] = $barangay
+            ? $barangay->coordinate()
+            : Barangay::CITY_CENTER;
 
         return view('resident.map.index', [
             'latitude'  => $latitude,
             'longitude' => $longitude,
-            'zoom'      => Barangay::CITY_ZOOM,
+            'zoom'      => $barangay ? 14 : Barangay::CITY_ZOOM,
+            'focusBarangay' => $barangay ? [
+                'id'    => $barangay->id,
+                'label' => $barangay->label,
+                'short' => $barangay->short_label,
+                'lat'   => $barangay->latitude,
+                'lng'   => $barangay->longitude,
+            ] : null,
         ]);
     }
 }

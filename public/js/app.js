@@ -5,15 +5,35 @@
 (function () {
     'use strict';
 
-    /* ---------- toast notifications (server flash + client) ---------- */
+    /* ---------- toast notifications (server flash + client) ----------
+       Toasts slide in, wait a few seconds, then fade out on their own. The
+       thin countdown bar shows how long is left and pauses while the pointer
+       or keyboard focus rests on the toast. Every exit uses the same fade, so
+       a manual dismiss does not snap the card away. */
     function ensureToasts() {
         var el = document.getElementById('toasts');
         if (!el) {
             el = document.createElement('div');
             el.id = 'toasts';
+            el.setAttribute('role', 'status');
+            el.setAttribute('aria-live', 'polite');
             document.body.appendChild(el);
         }
         return el;
+    }
+
+    function hideToast(node) {
+        if (!node || node.classList.contains('is-leaving')) return;
+        if (node._toastTimer) clearTimeout(node._toastTimer);
+        node.classList.add('is-leaving');
+        var done = false;
+        var finish = function () {
+            if (done) return;
+            done = true;
+            if (node.parentNode) node.parentNode.removeChild(node);
+        };
+        node.addEventListener('transitionend', finish, { once: true });
+        setTimeout(finish, 340);
     }
 
     window.toast = function (message, type) {
@@ -21,17 +41,41 @@
         var host = ensureToasts();
         var node = document.createElement('div');
         node.className = 'toast ' + type;
+        node.setAttribute('role', type === 'error' || type === 'warning' ? 'alert' : 'status');
         node.innerHTML =
             '<span class="grow">' + escapeHtml(message) + '</span>' +
-            '<button class="close" aria-label="Dismiss">&times;</button>';
-        node.querySelector('.close').addEventListener('click', function () { node.remove(); });
+            '<button type="button" class="close" aria-label="Dismiss">&times;</button>' +
+            '<span class="toast-timer" aria-hidden="true"></span>';
+        node.querySelector('.close').addEventListener('click', function () { hideToast(node); });
+
+        var life = 4600;
+        var left = life;
+        var started = 0;
+        var timer = node.querySelector('.toast-timer');
+        if (timer) timer.style.animationDuration = life + 'ms';
+
+        var schedule = function () {
+            started = Date.now();
+            if (timer) timer.style.animationPlayState = 'running';
+            node._toastTimer = setTimeout(function () { hideToast(node); }, left);
+        };
+        var pause = function () {
+            if (node.classList.contains('is-leaving')) return;
+            if (node._toastTimer) { clearTimeout(node._toastTimer); node._toastTimer = null; }
+            left = Math.max(400, left - (Date.now() - started));
+            if (timer) timer.style.animationPlayState = 'paused';
+        };
+
         host.appendChild(node);
-        setTimeout(function () {
-            node.style.transition = 'opacity .3s, transform .3s';
-            node.style.opacity = '0';
-            node.style.transform = 'translateX(40px)';
-            setTimeout(function () { node.remove(); }, 320);
-        }, 4600);
+        schedule();
+        node.addEventListener('mouseenter', pause);
+        node.addEventListener('mouseleave', schedule);
+        node.addEventListener('focusin', pause);
+        node.addEventListener('focusout', function (e) {
+            if (!node.contains(e.relatedTarget)) schedule();
+        });
+
+        return node;
     };
 
     function escapeHtml(value) {
@@ -52,7 +96,21 @@
 
         initSidebar();
         applyGroups();
+        settleNav();
     });
+
+    /* Navigation transitions start only after the saved open groups and the
+       collapsed sidebar have been applied once. Without this, every page load
+       re-opened the remembered groups with the slide animation, so a menu that
+       was already open appeared to drop down again on each page change. */
+    function settleNav() {
+        var enable = function () { document.body.classList.add('nav-ready'); };
+        if (window.requestAnimationFrame) {
+            requestAnimationFrame(function () { requestAnimationFrame(enable); });
+        } else {
+            setTimeout(enable, 40);
+        }
+    }
 
     /* ---------- sidebar: one control, two shapes ----------
        Above 860px the panel is a column that can be folded away; below it, an
@@ -359,7 +417,21 @@
                [data-status-cell] often marks several badges on one page and
                every one of them must move together. */
             nodes.forEach(function (node) {
+                /* Counters inside a patched block keep their old number so
+                   they can animate to the new one instead of jumping. */
+                var before = {};
+                node.querySelectorAll('[data-count-up]').forEach(function (el) {
+                    if (el.id) before[el.id] = (el.textContent || '').trim();
+                });
                 node.innerHTML = p.html;
+                node.querySelectorAll('[data-count-up]').forEach(function (el) {
+                    if (!el.id || !(el.id in before)) return;
+                    var from = parseInt(before[el.id].replace(/,/g, ''), 10);
+                    var to = parseInt((el.textContent || '').replace(/,/g, ''), 10);
+                    if (isNaN(from) || isNaN(to) || from === to) return;
+                    el.textContent = String(from);
+                    if (window.animateNumber) window.animateNumber(el, to, { from: from });
+                });
                 if (lessMotion()) return;
                 var badge = node.matches('.badge') ? node : node.querySelector('.badge');
                 if (!badge) return;
@@ -379,7 +451,12 @@
         e.preventDefault();
 
         var button = form.querySelector('[type="submit"]');
-        if (button) button.disabled = true;
+        if (button) {
+            button.disabled = true;
+            button.classList.add('is-busy');
+            button.setAttribute('aria-busy', 'true');
+        }
+        if (window.beginProgress) window.beginProgress();
 
         var fields = new FormData(form);
 
@@ -425,7 +502,12 @@
                 window.toast('Could not reach the server - nothing was saved.', 'error');
             })
             .then(function () {
-                if (button) button.disabled = false;
+                if (button) {
+                    button.disabled = false;
+                    button.classList.remove('is-busy');
+                    button.removeAttribute('aria-busy');
+                }
+                if (window.endProgress) window.endProgress();
             });
     });
 
@@ -552,8 +634,21 @@
         var live = options.live || null;
         var sent = live ? live.value : null;
 
-        if (button) button.disabled = true;
+        var tracked = !options.live;
+        if (button) {
+            button.disabled = true;
+            if (tracked) {
+                button.classList.add('is-busy');
+                button.setAttribute('aria-busy', 'true');
+            }
+        }
         if (region) region.classList.add('is-loading');
+        if (tracked && window.beginProgress) window.beginProgress();
+
+        /* Show shimmering placeholders instead of an empty or half-dimmed
+           panel while the new list is on its way. Live search skips this so
+           the search box the person is typing in never leaves the page. */
+        if (region && !options.live) showListSkeleton(region);
 
         return fetch(url, {
             credentials: 'same-origin',
@@ -630,7 +725,12 @@
             })
             .then(function (done) {
                 if (region) region.classList.remove('is-loading');
-                if (button) button.disabled = false;
+                if (button) {
+                    button.disabled = false;
+                    button.classList.remove('is-busy');
+                    button.removeAttribute('aria-busy');
+                }
+                if (tracked && window.endProgress) window.endProgress();
                 return done;
             });
     }
@@ -728,8 +828,281 @@
         loadList(location.pathname + location.search, { push: false, quiet: true });
     });
 
+    /* ---------- soft navigation: change page without a full reload ----------
+       Portal links are fetched in the background and only the page body, the
+       top bar and the sidebar active state are replaced. Scripts that belong
+       to the new page are run again, and timers from the old page are cleared,
+       so each page behaves the same as after a normal load. If anything looks
+       unexpected, the browser falls back to a normal full navigation. */
+    var navBusy = false;
+    var softIntervals = [];
+    var clockTimer = null;
+
+    function softLinkWanted(link) {
+        if (!link || link.target === '_blank' || link.hasAttribute('download')) return false;
+        if (link.hasAttribute('data-no-soft')) return false;
+        var href = link.getAttribute('href');
+        if (!href || href.charAt(0) === '#' || /^(mailto:|tel:|javascript:)/i.test(href)) return false;
+        var url;
+        try { url = new URL(href, location.href); } catch (e) { return false; }
+        if (url.origin !== location.origin) return false;
+        if (url.pathname === location.pathname && url.search === location.search) return false;
+        /* Printable documents and exports open as their own full page. */
+        if (/\/(certificate|export)(\/|$)/.test(url.pathname)) return false;
+        return true;
+    }
+
+    function updateTopbar(doc, target) {
+        var title = document.querySelector('.topbar-title');
+        var newTitle = doc.querySelector('.topbar-title');
+        if (title && newTitle) title.textContent = newTitle.textContent;
+
+        var crumb = document.querySelector('.crumbs');
+        var newCrumb = doc.querySelector('.crumbs');
+        if (crumb && newCrumb) crumb.replaceWith(document.importNode(newCrumb, true));
+
+        var grow = document.querySelector('.topbar .relative.grow');
+
+        var back = document.querySelector('.topbar-back');
+        var newBack = doc.querySelector('.topbar-back');
+        if (back && newBack) back.replaceWith(document.importNode(newBack, true));
+        else if (back && !newBack) back.remove();
+        else if (!back && newBack && grow && grow.parentNode) {
+            grow.parentNode.insertBefore(document.importNode(newBack, true), grow);
+        }
+
+        var pill = document.querySelector('.topbar .scope-pill');
+        var newPill = doc.querySelector('.topbar .scope-pill');
+        if (pill && newPill) pill.replaceWith(document.importNode(newPill, true));
+        else if (pill && !newPill) pill.remove();
+        else if (!pill && newPill && grow && grow.parentNode) {
+            grow.parentNode.insertBefore(document.importNode(newPill, true), grow.nextSibling);
+        }
+
+        var notif = document.querySelector('.notif-menu');
+        var newNotif = doc.querySelector('.notif-menu');
+        if (notif && newNotif) notif.replaceWith(document.importNode(newNotif, true));
+
+        var searchInput = document.querySelector('.topbar-search input');
+        if (searchInput) {
+            searchInput.value = target.pathname === '/search' ? (target.searchParams.get('q') || '') : '';
+        }
+    }
+
+    function updateNav(doc) {
+        var nav = document.querySelector('.sidebar .nav');
+        var newNav = doc.querySelector('.sidebar .nav');
+        if (!nav || !newNav) return;
+        /* Apply active and remembered groups without playing the slide again. */
+        document.body.classList.remove('nav-ready');
+        nav.innerHTML = newNav.innerHTML;
+        applyGroups();
+        settleNav();
+    }
+
+    function copyPageStyles(doc, pageUrl) {
+        doc.querySelectorAll('head link[rel="stylesheet"]').forEach(function (link) {
+            var href;
+            try { href = new URL(link.getAttribute('href'), pageUrl).href; } catch (e) { return; }
+            var exists = Array.prototype.some.call(document.querySelectorAll('link[rel="stylesheet"]'), function (l) {
+                return l.href === href;
+            });
+            if (exists) return;
+            var copy = document.createElement('link');
+            copy.rel = 'stylesheet';
+            copy.href = href;
+            document.head.appendChild(copy);
+        });
+
+        doc.querySelectorAll('head style').forEach(function (style) {
+            var css = style.textContent;
+            if (!css.trim()) return;
+            var exists = Array.prototype.some.call(document.querySelectorAll('head style'), function (s) {
+                return s.textContent === css;
+            });
+            if (exists) return;
+            var copy = document.createElement('style');
+            copy.textContent = css;
+            document.head.appendChild(copy);
+        });
+    }
+
+    /* Re-run the new page's own scripts. Their DOMContentLoaded callbacks are
+       queued and fired after every script has loaded, because the DOM is
+       already complete during a soft navigation. */
+    function runPageScripts(doc, pageUrl) {
+        copyPageStyles(doc, pageUrl);
+
+        var scripts = [];
+        doc.querySelectorAll('head script, body script').forEach(function (old) {
+            var srcAttr = old.getAttribute('src');
+            if (srcAttr) {
+                var src;
+                try { src = new URL(srcAttr, pageUrl).href; } catch (e) { return; }
+                if (/\/js\/(app|access)\.js(\?|$)/.test(src)) return;
+                scripts.push({ src: src });
+            } else {
+                var code = old.textContent || '';
+                if (code.trim()) scripts.push({ code: code });
+            }
+        });
+        if (!scripts.length) return Promise.resolve();
+
+        var queued = [];
+        var origAdd = document.addEventListener;
+        var origSetInterval = window.setInterval;
+
+        document.addEventListener = function (type, listener, opts) {
+            if (type === 'DOMContentLoaded' && typeof listener === 'function') {
+                queued.push(listener);
+                return;
+            }
+            return origAdd.call(document, type, listener, opts);
+        };
+        window.setInterval = function (fn, delay) {
+            var id = origSetInterval.call(window, fn, delay);
+            softIntervals.push(id);
+            return id;
+        };
+
+        var chain = Promise.resolve();
+        scripts.forEach(function (item) {
+            if (item.src) {
+                /* Libraries such as Leaflet stay loaded once; small page
+                   helpers are loaded again so they bind to the new page. */
+                var isVendor = /\/vendor\//i.test(item.src);
+                var already = isVendor && Array.prototype.some.call(document.querySelectorAll('script[src]'), function (s) {
+                    return s.src === item.src;
+                });
+                if (already) return;
+                chain = chain.then(function () {
+                    return new Promise(function (resolve) {
+                        var el = document.createElement('script');
+                        el.src = item.src;
+                        el.onload = resolve;
+                        el.onerror = resolve;
+                        document.body.appendChild(el);
+                    });
+                });
+            } else {
+                chain = chain.then(function () {
+                    var el = document.createElement('script');
+                    el.textContent = item.code;
+                    document.body.appendChild(el);
+                });
+            }
+        });
+
+        function finish() {
+            try {
+                queued.forEach(function (fn) {
+                    try { fn.call(document, new Event('DOMContentLoaded')); }
+                    catch (err) { setTimeout(function () { throw err; }, 0); }
+                });
+            } finally {
+                document.addEventListener = origAdd;
+                window.setInterval = origSetInterval;
+            }
+        }
+
+        return chain.then(finish, finish);
+    }
+
+    function softNavigate(url, options) {
+        options = options || {};
+        if (navBusy) return;
+
+        var target;
+        try { target = new URL(url, location.href); } catch (e) { window.location.href = url; return; }
+        if (target.origin !== location.origin) { window.location.href = target.href; return; }
+
+        var region = listRegion();
+        if (!region || !document.querySelector('.shell')) { window.location.href = target.href; return; }
+
+        navBusy = true;
+        endTour(false);
+        var openModal = document.querySelector('.modal.open');
+        if (openModal) {
+            openModal.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+        if (window.beginProgress) window.beginProgress();
+
+        fetch(target.href, {
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }
+        })
+            .then(function (res) {
+                if (res.redirected) { window.location.assign(res.url); return null; }
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.text();
+            })
+            .then(function (html) {
+                if (html === null) return;
+
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var nextMain = doc.querySelector('main.content');
+                if (!nextMain || !doc.querySelector('.shell')) throw new Error('not an app page');
+
+                softIntervals.forEach(function (id) { clearInterval(id); });
+                softIntervals = [];
+
+                persistGroups();
+                if (!DESKTOP.matches && sidebarOpen()) setSidebar(false);
+
+                document.title = doc.title;
+                region.innerHTML = nextMain.innerHTML;
+                renderFlash(region);
+                updateTopbar(doc, target);
+                updateNav(doc);
+
+                if (options.push !== false) {
+                    if (!history.state) history.replaceState({ softNav: true }, '', location.href);
+                    history.pushState({ softNav: true }, '', target.href);
+                }
+
+                window.scrollTo(0, 0);
+                if (target.hash) {
+                    var anchor = document.getElementById(target.hash.slice(1));
+                    if (anchor) anchor.scrollIntoView();
+                }
+                try { region.focus({ preventScroll: true }); } catch (e) { region.focus(); }
+
+                bootContent();
+                return runPageScripts(doc, target.href);
+            })
+            .catch(function () { window.location.href = target.href; })
+            .then(function () {
+                navBusy = false;
+                if (window.endProgress) window.endProgress();
+            });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (!document.querySelector('.shell')) return;
+        var link = e.target.closest('a[href]');
+        if (!softLinkWanted(link)) return;
+        var url;
+        try { url = new URL(link.getAttribute('href'), location.href); } catch (err) { return; }
+        e.preventDefault();
+        softNavigate(url.href, { push: true });
+    });
+
+    /* Back/forward for pages loaded without a full reload. */
+    window.addEventListener('popstate', function (e) {
+        if (e.state && e.state.listFilter) return;
+        if (!document.querySelector('.shell')) return;
+        softNavigate(location.href, { push: false });
+    });
+
     /* ---------- live clock on queue board ---------- */
-    document.addEventListener('DOMContentLoaded', function () {
+    function bootClocks() {
+        if (clockTimer) {
+            clearInterval(clockTimer);
+            clockTimer = null;
+        }
         var clocks = document.querySelectorAll('[data-clock]');
         if (!clocks.length) return;
         var tick = function () {
@@ -738,8 +1111,8 @@
             clocks.forEach(function (c) { c.textContent = txt; });
         };
         tick();
-        setInterval(tick, 1000);
-    });
+        clockTimer = setInterval(tick, 1000);
+    }
 
     /* ---------- design tokens, resolved ----------------------------------
        Leaflet paints concrete colours onto SVG attributes, so a CSS variable
@@ -749,6 +1122,60 @@
     window.cssVar = function (name, fallback) {
         var value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
         return value || fallback || '';
+    };
+
+    /* ---------- shared Leaflet helpers --------------------------------
+       Every map adds the same OpenStreetMap layer and uses the same pin
+       shape. The pin tip sits on the coordinate (iconAnchor), so a marker
+       points at the exact spot instead of a dot centred on it. */
+    window.mapTiles = function (map) {
+        /* The container can change width after init (a scrollbar appears, a
+           step is revealed, the sidebar collapses). Keep Leaflet's size in
+           step so tiles always cover the full map. */
+        var host = map.getContainer();
+        if (window.ResizeObserver && !host._leafletSizeWatch) {
+            host._leafletSizeWatch = new ResizeObserver(function () { map.invalidateSize(); });
+            host._leafletSizeWatch.observe(host);
+        }
+        return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+    };
+
+    window.mapPinIcon = function (color) {
+        var fill = color || window.cssVar('--primary', '#ffe600');
+        return L.divIcon({
+            className: 'map-pin',
+            html: '<svg width="30" height="42" viewBox="0 0 30 42" aria-hidden="true">' +
+                '<path d="M15 1.5C7.6 1.5 1.5 7.5 1.5 14.8 1.5 24.7 15 40.5 15 40.5s13.5-15.8 13.5-25.7C28.5 7.5 22.4 1.5 15 1.5Z" ' +
+                'fill="' + fill + '" stroke="#1a1300" stroke-width="2"/>' +
+                '<circle cx="15" cy="14.8" r="5" fill="#fff" fill-opacity=".92"/>' +
+                '</svg>',
+            iconSize: [30, 42],
+            iconAnchor: [15, 40],
+            popupAnchor: [0, -36],
+            tooltipAnchor: [0, -34]
+        });
+    };
+
+    /* Fit the view to a list of [lat, lng] points, or show the fallback
+       centre when there is nothing to fit. */
+    window.mapFitBounds = function (map, points, fallback, maxZoom) {
+        var valid = (points || []).filter(function (p) {
+            return p && isFinite(p[0]) && isFinite(p[1]);
+        });
+
+        if (!valid.length) {
+            map.setView(fallback, maxZoom || 14);
+            return;
+        }
+        if (valid.length === 1) {
+            map.setView(valid[0], Math.min(maxZoom || 15, 16));
+            return;
+        }
+
+        map.fitBounds(L.latLngBounds(valid), { padding: [34, 34], maxZoom: maxZoom || 15 });
     };
 
     /* ---------- auto-refresh a block from a JSON endpoint ---------- */
@@ -1053,6 +1480,7 @@
                 button.classList.add('is-busy');
                 button.setAttribute('aria-busy', 'true');
             });
+            if (window.beginProgress) window.beginProgress();
         }, 0);
     });
 
@@ -1064,6 +1492,7 @@
             button.classList.remove('is-busy');
             button.removeAttribute('aria-busy');
         });
+        if (window.endProgress) window.endProgress();
     });
 
     /* ---------- long forms: drafts and an accidental-navigation guard ------
@@ -1142,8 +1571,15 @@
             timer = setTimeout(function () { saveDraft(key, form); }, 600);
         };
 
-        form.addEventListener('input', schedule);
-        form.addEventListener('change', schedule);
+        /* Display preferences embedded in a settings page live inside the form
+           markup but belong to the browser, not to this record, so changing
+           one must not mark the form dirty. */
+        var onEdit = function (e) {
+            if (e.target && e.target.closest && e.target.closest('[data-access]')) return;
+            schedule();
+        };
+        form.addEventListener('input', onEdit);
+        form.addEventListener('change', onEdit);
 
         /* The server's answer replaces this page - success or a re-render
            with old() - so the draft has done its job either way. */
@@ -1176,23 +1612,116 @@
         return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
 
+    /* ---------- top progress bar (navigation and in-flight actions) ---------
+       One thin bar at the top of the screen says "work is happening" for soft
+       navigation, filtered lists and ajax actions. A counter keeps overlapping
+       calls from removing the bar while another one is still running. */
+    var progressDepth = 0;
+    var progressOffTimer = null;
+
+    function progressBar() {
+        var el = document.getElementById('appProgress');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'appProgress';
+            el.className = 'app-progress';
+            el.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(el);
+        }
+        return el;
+    }
+
+    window.beginProgress = function () {
+        progressDepth++;
+        clearTimeout(progressOffTimer);
+        var el = progressBar();
+        el.classList.remove('is-done');
+        el.classList.add('is-active');
+        el.setAttribute('aria-hidden', 'false');
+    };
+
+    window.endProgress = function () {
+        progressDepth = Math.max(0, progressDepth - 1);
+        if (progressDepth > 0) return;
+        var el = document.getElementById('appProgress');
+        if (!el) return;
+        el.classList.remove('is-active');
+        el.classList.add('is-done');
+        progressOffTimer = setTimeout(function () {
+            if (progressDepth > 0) return;
+            el.classList.remove('is-done');
+        }, 220);
+    };
+
+    /* ---------- animated numbers -----------------------------------------
+       A whole number moves from its current value to the new one instead of
+       snapping. First paint uses it through countUp; live counters (queue
+       waits, tickets served) call it whenever fresh data arrives. Non-numeric
+       text such as '—' or 'A-006' is left alone unless a plain number goes in. */
+    function paintNumber(el, value) {
+        el.textContent = value.toLocaleString('en-US');
+    }
+
+    window.animateNumber = function (el, value, options) {
+        if (!el) return;
+        var opts = options || {};
+        var target = typeof value === 'number'
+            ? value
+            : parseInt(String(value == null ? '' : value).replace(/,/g, ''), 10);
+
+        if (isNaN(target)) {
+            el.textContent = value == null ? '' : String(value);
+            return;
+        }
+
+        var raw = (el.textContent || '').trim().replace(/,/g, '');
+        var from = /^-?\d+$/.test(raw)
+            ? parseInt(raw, 10)
+            : (opts.from == null ? target : opts.from);
+
+        if (el._numFrame) {
+            cancelAnimationFrame(el._numFrame);
+            el._numFrame = null;
+        }
+
+        if (from === target || lessMotion() || !window.requestAnimationFrame) {
+            paintNumber(el, target);
+            return;
+        }
+
+        var started = null;
+        var span = Math.abs(target - from);
+        var run = opts.duration || Math.min(900, 280 + span * 45);
+
+        function frame(now) {
+            if (started === null) started = now;
+            var t = Math.min((now - started) / run, 1);
+            var eased = 1 - Math.pow(1 - t, 3);
+            paintNumber(el, Math.round(from + (target - from) * eased));
+            if (t < 1) {
+                el._numFrame = requestAnimationFrame(frame);
+                return;
+            }
+            el._numFrame = null;
+            paintNumber(el, target);
+            if (opts.bump !== false) {
+                el.classList.remove('is-bumped');
+                void el.offsetWidth;              /* restart the pulse */
+                el.classList.add('is-bumped');
+                setTimeout(function () { el.classList.remove('is-bumped'); }, 650);
+            }
+        }
+
+        el._numFrame = requestAnimationFrame(frame);
+    };
+
     function countUp(el) {
         var raw = (el.textContent || '').trim();
         if (!/^\d[\d,]*$/.test(raw)) return;      /* '—' or 'A-006': leave it */
         var target = parseInt(raw.replace(/,/g, ''), 10);
         if (isNaN(target) || target < 2) return;  /* 0 and 1 need no show */
-        var start = null;
-        var run = 300 + Math.min(target * 6, 250);
-        function frame(now) {
-            if (start === null) start = now;
-            var t = Math.min((now - start) / run, 1);
-            var eased = 1 - Math.pow(1 - t, 3);
-            el.textContent = Math.round(target * eased).toLocaleString('en-US');
-            if (t < 1) requestAnimationFrame(frame);
-            else el.textContent = target.toLocaleString('en-US');
-        }
         el.textContent = '0';
-        requestAnimationFrame(frame);
+        window.animateNumber(el, target, { from: 0, bump: false });
     }
 
     function initCountUp() {
@@ -1232,19 +1761,360 @@
         initReveal();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () {
-            bootPasswordMeters();
-            bootPasswordToggles();
-            bootDrafts();
-            focusFirstError();
-            bootMotion();
+    /* ---------- skeleton placeholders for in-place list loading ---------- */
+    function showListSkeleton(region) {
+        if (!region) return;
+        var rows = '';
+        for (var i = 0; i < 6; i++) {
+            rows += '<div class="sk-row">'
+                + '<span class="sk sk-avatar"></span>'
+                + '<div class="sk-lines">'
+                + '<span class="sk sk-line" style="width:' + (72 - (i % 3) * 12) + '%"></span>'
+                + '<span class="sk sk-line sm" style="width:' + (40 + (i % 2) * 16) + '%"></span>'
+                + '</div>'
+                + '<span class="sk sk-pill"></span>'
+                + '</div>';
+        }
+        region.innerHTML =
+            '<div class="sk-wrap" aria-hidden="true">'
+            + '<div class="sk-toolbar"><span class="sk sk-search"></span>'
+            + '<span class="sk sk-pill"></span><span class="sk sk-pill"></span></div>'
+            + '<div class="sk-card"><div class="sk-list">' + rows + '</div></div>'
+            + '</div>';
+    }
+
+    /* ---------- dismissible guide cards ----------
+       A welcome card marked data-dismiss="key" stays closed once the person
+       dismisses it. Storage failures (private mode) just leave it visible. */
+    function initDismissible() {
+        document.querySelectorAll('[data-dismiss]').forEach(function (box) {
+            var key = box.getAttribute('data-dismiss');
+            if (!key) return;
+            if (read(key, '0') === '1') { box.remove(); return; }
+            box.addEventListener('click', function (e) {
+                if (!e.target.closest('[data-dismiss-btn]')) return;
+                store(key, '1');
+                box.remove();
+            });
         });
-    } else {
+    }
+
+    /* ---------- multi-step forms ----------
+       A form marked data-multistep is split into .form-step fieldsets. The
+       bar and Back/Next controls are built here, so with JS off the whole
+       form is simply visible and submits as one page. */
+    function initFormSteps(form) {
+        if (!form || !form.hasAttribute('data-multistep')) return;
+        var steps = Array.prototype.slice.call(form.querySelectorAll('.form-step'));
+        if (steps.length < 2) return;
+
+        form.classList.add('is-stepped');
+        var current = 0;
+
+        var bar = document.createElement('div');
+        bar.className = 'step-bar';
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', 'Form steps');
+
+        var parent = steps[0].parentNode;
+        parent.insertBefore(bar, steps[0]);
+
+        var nav = document.createElement('div');
+        nav.className = 'step-nav';
+        nav.innerHTML = '<button type="button" class="btn btn-ghost btn-sm" data-step-back>Back</button>'
+            + '<span class="tiny dim step-count grow"></span>'
+            + '<button type="button" class="btn btn-primary btn-sm" data-step-next>Next</button>';
+        var last = steps[steps.length - 1];
+        last.parentNode.insertBefore(nav, last.nextSibling);
+
+        var backBtn = nav.querySelector('[data-step-back]');
+        var nextBtn = nav.querySelector('[data-step-next]');
+        var count = nav.querySelector('.step-count');
+
+        function fieldLabel(field) {
+            var label = field.querySelector('label');
+            return label ? label.textContent.replace(/\*/g, '').replace(/\s+/g, ' ').trim() : 'This field';
+        }
+
+        function validStep(step) {
+            var fields = step.querySelectorAll('.field');
+            for (var i = 0; i < fields.length; i++) {
+                var field = fields[i];
+                var needed = field.querySelector('.req') || field.querySelector('[required]');
+                if (!needed) continue;
+                var input = field.querySelector('input:not([type="hidden"]):not([type="file"]), select, textarea');
+                if (!input) continue;
+                if (!String(input.value || '').trim()) {
+                    if (window.toast) window.toast('Please fill in: ' + fieldLabel(field), 'error');
+                    input.focus();
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        var dots = steps.map(function (step, i) {
+            var dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'step-dot';
+            dot.innerHTML = '<span class="n">' + (i + 1) + '</span>'
+                + '<span class="t">' + escapeHtml(step.getAttribute('data-step-title') || ('Step ' + (i + 1))) + '</span>';
+            dot.addEventListener('click', function () {
+                if (i >= current) return;
+                current = i;
+                paint();
+            });
+            bar.appendChild(dot);
+            return dot;
+        });
+
+        function paint() {
+            steps.forEach(function (step, i) {
+                step.hidden = i !== current;
+                step.classList.toggle('active', i === current);
+                dots[i].classList.toggle('active', i === current);
+                dots[i].classList.toggle('done', i < current);
+                dots[i].disabled = i > current;
+                if (i === current) dots[i].setAttribute('aria-current', 'step');
+                else dots[i].removeAttribute('aria-current');
+            });
+            backBtn.disabled = current === 0;
+            nextBtn.hidden = current === steps.length - 1;
+            if (count) count.textContent = 'Step ' + (current + 1) + ' of ' + steps.length;
+            form.classList.toggle('at-last', current === steps.length - 1);
+            /* Lets a map inside a newly shown step measure its container. */
+            form.dispatchEvent(new CustomEvent('step:shown', { detail: { step: steps[current] } }));
+        }
+
+        function goNext() {
+            if (!validStep(steps[current])) return;
+            if (current < steps.length - 1) { current++; paint(); }
+        }
+
+        backBtn.addEventListener('click', function () {
+            if (current > 0) { current--; paint(); }
+        });
+        nextBtn.addEventListener('click', goNext);
+
+        /* Enter in a field must not submit a half-filled form: advance one step
+           instead. Capture phase so the draft saver below sees the same. */
+        form.addEventListener('submit', function (e) {
+            if (form.classList.contains('at-last')) {
+                if (!validStep(steps[current])) e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            goNext();
+        }, true);
+
+        /* Coming back from a server validation error: open the step that holds
+           the first error so the message is on screen. */
+        var firstError = form.querySelector('.form-step .error');
+        if (firstError) {
+            var errorStep = firstError.closest('.form-step');
+            var idx = steps.indexOf(errorStep);
+            if (idx > 0) current = idx;
+        }
+
+        paint();
+    }
+
+    /* ---------- guided tour ----------
+       A small ring highlights one control at a time. It starts once on the
+       first dashboard visit and can be replayed from the compass button. */
+    var TOUR_KEY = 'brgy:tour.done:';
+    var tourEls = null;
+    var tourList = [];
+    var tourIndex = 0;
+
+    function tourContent(portal) {
+        return [
+            {
+                sel: '.sidebar .nav',
+                title: 'Main menu',
+                text: portal === 'admin'
+                    ? 'The console is grouped into cases, publishing and city management. Open a group to see its pages.'
+                    : 'The menu is grouped into your requests and community programs. Open a group to see its pages.'
+            },
+            { sel: '[data-tour="search"]', title: 'Global search', text: 'Find a service, reference number or resident without opening each page.' },
+            { sel: '.notif-menu', title: 'Notifications', text: 'New updates land here. The badge shows how many are unread.' },
+            { sel: '.tour-btn', title: 'Guided tour', text: 'Open this short tour again any time from this button.' },
+            { sel: '.access-wrap', title: 'Display options', text: 'Change theme, text size, contrast and motion. Your choice is saved on this device.' },
+            {
+                sel: '.page-head',
+                title: 'Your dashboard',
+                text: portal === 'admin'
+                    ? 'Start with the strip below the title. It lists the work that needs your attention first.'
+                    : 'Start with the cards below the title. The welcome guide and quick actions show where to begin.'
+            }
+        ];
+    }
+
+    function onScreen(el) {
+        if (!el) return false;
+        var r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        if (r.right <= 0 || r.left >= window.innerWidth || r.bottom <= 0 || r.top >= window.innerHeight) return false;
+        return getComputedStyle(el).visibility !== 'hidden';
+    }
+
+    function tourKey(e) {
+        if (e.key === 'Escape') endTour(true);
+    }
+
+    function positionTour() {
+        if (!tourEls || !tourList[tourIndex]) return;
+        var r = tourList[tourIndex].el.getBoundingClientRect();
+        var pad = 6;
+        var ring = tourEls.ring;
+        var left = Math.max(4, r.left - pad);
+        var top = Math.max(4, r.top - pad);
+        ring.style.left = left + 'px';
+        ring.style.top = top + 'px';
+        ring.style.width = Math.min(window.innerWidth - 8, r.width + pad * 2) + 'px';
+        ring.style.height = Math.min(window.innerHeight - 8, r.height + pad * 2) + 'px';
+
+        var pop = tourEls.pop;
+        var popW = pop.offsetWidth || 330;
+        var popH = pop.offsetHeight || 180;
+        var margin = 12;
+        var x, y;
+        if (r.height > window.innerHeight * 0.62) {
+            x = r.right + margin;
+            if (x + popW > window.innerWidth - margin) x = window.innerWidth - popW - margin;
+            y = Math.min(Math.max(margin, 84), window.innerHeight - popH - margin);
+        } else {
+            x = Math.min(Math.max(margin, r.left), window.innerWidth - popW - margin);
+            y = r.bottom + margin;
+            if (y + popH > window.innerHeight - margin) y = r.top - popH - margin;
+            if (y < margin) y = margin;
+        }
+        pop.style.left = Math.max(margin, x) + 'px';
+        pop.style.top = Math.max(margin, y) + 'px';
+    }
+
+    function showTourStep() {
+        if (!tourEls) return;
+        var step = tourList[tourIndex];
+        var el = step.el;
+        if (el.scrollIntoView) {
+            try {
+                el.scrollIntoView({ behavior: lessMotion() ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+            } catch (e) { el.scrollIntoView(); }
+        }
+        tourEls.pop.innerHTML = '<div class="tour-count">Step ' + (tourIndex + 1) + ' of ' + tourList.length + '</div>'
+            + '<h3>' + escapeHtml(step.title) + '</h3>'
+            + '<p>' + escapeHtml(step.text) + '</p>'
+            + '<div class="tour-actions">'
+            + '<button type="button" class="btn btn-ghost btn-sm" data-tour-skip>Skip</button>'
+            + '<span class="grow"></span>'
+            + (tourIndex > 0 ? '<button type="button" class="btn btn-sm" data-tour-prev>Back</button>' : '')
+            + '<button type="button" class="btn btn-primary btn-sm" data-tour-next>'
+            + (tourIndex === tourList.length - 1 ? 'Done' : 'Next') + '</button>'
+            + '</div>';
+
+        tourEls.pop.querySelector('[data-tour-skip]').addEventListener('click', function () { endTour(true); });
+        var prev = tourEls.pop.querySelector('[data-tour-prev]');
+        if (prev) prev.addEventListener('click', function () { tourIndex--; showTourStep(); });
+        var next = tourEls.pop.querySelector('[data-tour-next]');
+        next.addEventListener('click', function () {
+            if (tourIndex === tourList.length - 1) { endTour(true); return; }
+            tourIndex++;
+            showTourStep();
+        });
+
+        positionTour();
+        setTimeout(function () { if (next.isConnected) next.focus({ preventScroll: true }); }, 30);
+    }
+
+    function endTour(markDone) {
+        if (tourEls) {
+            tourEls.layer.remove();
+            tourEls.pop.remove();
+            tourEls = null;
+        }
+        document.removeEventListener('keydown', tourKey);
+        window.removeEventListener('resize', positionTour);
+        window.removeEventListener('scroll', positionTour, true);
+        if (markDone) {
+            var portal = document.body.getAttribute('data-portal') || 'resident';
+            store(TOUR_KEY + portal, '1');
+        }
+    }
+
+    function startTour() {
+        endTour(false);
+        var portal = document.body.getAttribute('data-portal') || 'resident';
+        tourList = [];
+
+        tourContent(portal).forEach(function (step) {
+            var el = document.querySelector(step.sel);
+            if (onScreen(el)) {
+                tourList.push({ el: el, title: step.title, text: step.text });
+            }
+        });
+        if (!tourList.length) return;
+        tourIndex = 0;
+
+        var layer = document.createElement('div');
+        layer.className = 'tour-layer';
+        var ring = document.createElement('div');
+        ring.className = 'tour-ring';
+        layer.appendChild(ring);
+
+        var pop = document.createElement('div');
+        pop.className = 'tour-pop';
+        pop.setAttribute('role', 'dialog');
+        pop.setAttribute('aria-label', 'Guided tour');
+
+        document.body.appendChild(layer);
+        document.body.appendChild(pop);
+        tourEls = { layer: layer, ring: ring, pop: pop };
+
+        document.addEventListener('keydown', tourKey);
+        window.addEventListener('resize', positionTour);
+        window.addEventListener('scroll', positionTour, true);
+        showTourStep();
+    }
+
+    function initTour() {
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('[data-tour-start]')) return;
+            e.preventDefault();
+            startTour();
+        });
+
+        if (document.body.getAttribute('data-tour-auto') !== '1') return;
+        var portal = document.body.getAttribute('data-portal') || 'resident';
+        if (read(TOUR_KEY + portal, '0') === '1') return;
+        setTimeout(function () {
+            if (!document.querySelector('.modal.open')) startTour();
+        }, 700);
+    }
+
+    /* Everything a page needs after it is shown, either on first load or after
+       a soft navigation swapped the content in place. */
+    function bootContent() {
         bootPasswordMeters();
         bootPasswordToggles();
         bootDrafts();
         focusFirstError();
         bootMotion();
+        bootClocks();
+        initDismissible();
+        if (window.bootAccess) window.bootAccess();
+        document.querySelectorAll('form[data-multistep]').forEach(initFormSteps);
+    }
+
+    function bootUi() {
+        initTour();
+        bootContent();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootUi);
+    } else {
+        bootUi();
     }
 })();

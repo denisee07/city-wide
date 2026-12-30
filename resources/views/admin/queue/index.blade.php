@@ -50,7 +50,7 @@
         <section class="card">
             <div class="card-head">
                 <h2 class="card-title"><x-icon name="users" /> Next in line</h2>
-                <span class="badge badge-cyan" id="nextBadge">{{ $waiting->count() }} waiting</span>
+                <span class="badge badge-cyan" id="nextBadge"><span id="nextBadgeCount" data-count-up>{{ $waiting->count() }}</span> waiting</span>
             </div>
             <div class="card-body stack-sm">
                 <p class="tiny dim mb-0">Tickets are pulled in the order they were issued — 5 minute average per transaction.</p>
@@ -71,7 +71,7 @@
         <section class="card">
             <div class="card-head">
                 <h2 class="card-title"><x-icon name="clock" /> Waiting</h2>
-                <span class="badge badge-cyan" id="waitingBadge">{{ $waiting->count() }} queued</span>
+                <span class="badge badge-cyan" id="waitingBadge"><span id="waitingBadgeCount" data-count-up>{{ $waiting->count() }}</span> queued</span>
             </div>
             <div class="card-body stack-sm">
                 <div class="stack-sm" id="waitingList" aria-live="polite">
@@ -83,7 +83,7 @@
         <section class="card">
             <div class="card-head">
                 <h2 class="card-title"><x-icon name="check-circle" /> At the window</h2>
-                <span class="badge badge-amber" id="activeBadge">{{ $active->count() }} in progress</span>
+                <span class="badge badge-amber" id="activeBadge"><span id="activeBadgeCount" data-count-up>{{ $active->count() }}</span> in progress</span>
             </div>
             <div class="card-body stack-sm">
                 <div class="stack-sm" id="activeList" aria-live="polite">
@@ -229,23 +229,47 @@
 
             var base = '{{ route('admin.queue.index') }}';
 
+            var activeNow = parseInt((document.getElementById('boardActive') || {}).textContent || '0', 10) || 0;
+
             function setText(id, value) {
                 var el = document.getElementById(id);
-                if (el) el.textContent = value;
+                if (el && el.textContent !== String(value)) el.textContent = value;
+            }
+
+            function setNum(id, value) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                if (window.animateNumber) window.animateNumber(el, value);
+                else el.textContent = value;
+            }
+
+            function setNow(el, value) {
+                if (!el || el.textContent === String(value)) return;
+                el.textContent = value;
+                el.classList.remove('is-changed');
+                void el.offsetWidth;                  /* restart the flip */
+                el.classList.add('is-changed');
             }
 
             function refreshCounts(waitingCount, activeCount) {
-                setText('boardWaiting', waitingCount);
-                setText('boardActive', activeCount);
-                setText('callQueueCount', waitingCount);
-                setText('nextBadge', waitingCount + ' waiting');
+                setNum('boardWaiting', waitingCount);
+                setNum('callQueueCount', waitingCount);
+                setNum('nextBadgeCount', waitingCount);
+                setNum('waitingBadgeCount', waitingCount);
 
-                var badge = document.getElementById('waitingBadge');
-                if (badge) badge.textContent = waitingCount + ' queued';
+                if (activeCount != null && !isNaN(activeCount)) {
+                    activeNow = activeCount;
+                    setNum('boardActive', activeCount);
+                    setNum('activeBadgeCount', activeCount);
+                }
             }
 
             btn.addEventListener('click', function () {
+                if (btn.disabled) return;
                 btn.disabled = true;
+                btn.classList.add('is-busy');
+                btn.setAttribute('aria-busy', 'true');
+                if (window.beginProgress) window.beginProgress();
 
                 fetch('{{ route('admin.queue.call-next') }}', {
                     method: 'POST',
@@ -261,6 +285,9 @@
                     })
                     .then(function (res) {
                         btn.disabled = false;
+                        btn.classList.remove('is-busy');
+                        btn.removeAttribute('aria-busy');
+                        if (window.endProgress) window.endProgress();
 
                         if (!res.ok) {
                             toast(res.data.message || 'Nobody is waiting in line.', 'warning');
@@ -269,9 +296,9 @@
 
                         var t = res.data.ticket;
 
-                        setText('boardNow', res.data.now_serving);
+                        setNow(document.getElementById('boardNow'), res.data.now_serving);
                         setText('boardWin', res.data.window || 'Window 1');
-                        refreshCounts(res.data.waiting_count, parseInt(document.getElementById('boardActive').textContent || '0', 10) + 1);
+                        refreshCounts(res.data.waiting_count, activeNow + 1);
 
                         var waitingRow = document.getElementById('wt-' + t.id);
                         if (waitingRow) waitingRow.remove();
@@ -327,6 +354,9 @@
                     })
                     .catch(function () {
                         btn.disabled = false;
+                        btn.classList.remove('is-busy');
+                        btn.removeAttribute('aria-busy');
+                        if (window.endProgress) window.endProgress();
                         toast('Could not reach the queue service. Try again.', 'error');
                     });
             });
@@ -347,12 +377,12 @@
                     else if (t.status === 'skipped' || t.status === 'no_show') skipped++;
                 });
 
-                setText('boardNow', data.now_serving || '—');
+                setNow(document.getElementById('boardNow'), data.now_serving || '—');
                 // A ticket on screen must not be paired with "No ticket called yet".
                 setText('boardWin', data.window
                     || (data.now_serving ? 'Window not assigned' : 'No ticket called yet'));
-                setText('boardServed', done);
-                setText('boardSkipped', skipped);
+                setNum('boardServed', done);
+                setNum('boardSkipped', skipped);
                 refreshCounts(waiting, active);
             }, 15000);
         });

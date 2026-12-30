@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Complaint;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class MapController extends Controller
 {
-    /** Barangay centre used by the public and admin maps. */
-    public const CENTER_LAT = 14.6042;
+    /** Santa Rosa City centre used by the public and admin maps. */
+    public const CENTER_LAT = 14.3157;
 
-    public const CENTER_LNG = 121.0410;
+    public const CENTER_LNG = 121.1122;
 
     /**
      * GET /api/map/complaints
@@ -19,13 +20,22 @@ class MapController extends Controller
      * Plottable complaints only — records without coordinates are skipped and
      * resident e-mail addresses are never exposed.
      */
-    public function complaints(): JsonResponse
+    public function complaints(Request $request): JsonResponse
     {
-        $complaints = Complaint::query()
+        $query = Complaint::query()
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->with('resident:id,name')
-            ->orderByDesc('created_at')
+            ->orderByDesc('created_at');
+
+        /* Optional barangay scope for the official console: when an admin is
+           viewing one barangay, the map must not plot pins from the others. */
+        $barangay = $request->query('barangay');
+        if (is_string($barangay) && ctype_digit($barangay)) {
+            $query->where('barangay_id', (int) $barangay);
+        }
+
+        $complaints = $query
             ->get()
             ->map(fn (Complaint $complaint): array => [
                 'id' => $complaint->id,
@@ -35,6 +45,7 @@ class MapController extends Controller
                 'priority' => $complaint->priority,
                 'status' => $complaint->status,
                 'location' => $complaint->location,
+                'barangay_id' => $complaint->barangay_id,
                 'latitude' => (float) $complaint->latitude,
                 'longitude' => (float) $complaint->longitude,
                 'created_at' => $complaint->created_at,

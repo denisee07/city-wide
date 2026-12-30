@@ -26,7 +26,7 @@
 
             <div class="card-head">
                 <h2 class="card-title"><x-icon name="file" /> Request details</h2>
-                <span class="badge badge-cyan">Step 1 of 1</span>
+                <span class="badge badge-cyan">3 quick fields</span>
             </div>
 
             <div class="card-body">

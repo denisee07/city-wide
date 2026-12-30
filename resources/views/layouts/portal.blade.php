@@ -1,12 +1,35 @@
 @php
     $portal = $portal ?? 'resident';
+
+    /* Breadcrumb trail: portal > the sidebar group that holds this page > the
+       page itself. The group map mirrors the sidebar so the two never disagree. */
+    $dashboardRoute = $portal === 'admin' ? 'admin.dashboard' : 'resident.dashboard';
+    $portalLabel = $portal === 'admin' ? 'City Administrator' : 'Resident Portal';
+    $crumbMap = $portal === 'admin'
+        ? [
+            'Cases & Requests' => ['admin.complaints.*', 'admin.requests.*', 'admin.appointments.*'],
+            'Publishing' => ['admin.announcements.*', 'admin.textblast.*', 'admin.events.*', 'admin.jobs.*', 'admin.assistance.*', 'admin.lost-found.*'],
+            'City Management' => ['admin.barangays.*', 'admin.users.*', 'admin.census.*', 'admin.emergency.*', 'admin.residents.*'],
+        ]
+        : [
+            'My requests' => ['resident.complaints.*', 'resident.documents.*', 'resident.appointments.*', 'resident.queue.*', 'resident.emergency.*', 'resident.qr.*'],
+            'Community & programs' => ['resident.announcements.*', 'resident.freedom-wall.*', 'resident.lost-found.*', 'resident.jobs.*', 'resident.events.*', 'resident.assistance.*'],
+        ];
+    $crumbGroup = null;
+    foreach ($crumbMap as $groupLabel => $groupPatterns) {
+        if (request()->routeIs(...$groupPatterns)) {
+            $crumbGroup = $groupLabel;
+            break;
+        }
+    }
+    $pageTitle = trim($__env->yieldContent('topbar-title')) ?: 'Dashboard';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     @include('layouts.partials.head')
 </head>
-<body>
+<body data-portal="{{ $portal }}" data-tour-auto="{{ request()->routeIs('*.dashboard') ? '1' : '0' }}">
 
 {{-- Keyboard users land here first: the console has twenty-odd sidebar rows
      before the page itself, so skipping them is the difference between two
@@ -35,7 +58,8 @@
             {{-- Present at every width now: on a phone it opens the drawer, on
                  a desktop it gets the panel out of the way while working. --}}
             <button class="hamburger" data-sidebar-toggle aria-controls="primaryNav"
-                    aria-expanded="false" aria-label="Show or hide the navigation">
+                    aria-expanded="false" aria-label="Show or hide the navigation"
+                    data-tip="Show or hide the menu" data-tip-pos="right">
                 <x-icon name="menu" size="20" />
             </button>
 
@@ -54,15 +78,37 @@
                         ? $previous
                         : route($portal === 'admin' ? 'admin.dashboard' : 'resident.dashboard');
                 @endphp
-                <a class="topbar-back" href="{{ $backHref }}" title="Go back" aria-label="Go back">
+                <a class="topbar-back" href="{{ $backHref }}" title="Go back" aria-label="Go back"
+                   data-tip="Back to the previous page" data-tip-pos="right">
                     <x-icon name="arrow-left" size="18" />
                 </a>
             @endunless
 
             <div class="relative grow">
-                <div class="topbar-crumb">{{ $portal === 'admin' ? 'Barangay administration' : 'Resident services' }}</div>
-                <div class="topbar-title">@yield('topbar-title', 'Dashboard')</div>
+                <nav class="crumbs" aria-label="Breadcrumb">
+                    <a href="{{ route($dashboardRoute) }}">{{ $portalLabel }}</a>
+                    @if ($crumbGroup)
+                        <span class="crumb-sep" aria-hidden="true">/</span>
+                        <span>{{ $crumbGroup }}</span>
+                    @endif
+                    <span class="crumb-sep" aria-hidden="true">/</span>
+                    <span aria-current="page">{!! $pageTitle !!}</span>
+                </nav>
+                <div class="topbar-title">{!! $pageTitle !!}</div>
             </div>
+
+            {{-- Global search: one box for services and records, on every portal page. --}}
+            <form class="topbar-search" method="GET" action="{{ route('search') }}" role="search" data-tour="search">
+                <input class="input" type="search" name="q" value="{{ request()->routeIs('search') ? request('q') : '' }}"
+                       placeholder="Search services…" aria-label="Search all services and records">
+                <button type="submit" aria-label="Search" title="Search">
+                    <x-icon name="search" size="15" />
+                </button>
+            </form>
+            <a href="{{ route('search') }}" class="topbar-icon-btn topbar-search-btn"
+               aria-label="Search" data-tour="search" data-tip="Search all services and records">
+                <x-icon name="search" size="18" />
+            </a>
 
             {{-- An officer should never have to guess whose records are on
                  screen, so the scope travels with them on every page. It is a
@@ -100,7 +146,8 @@
                 $recent = \App\Models\Notification::where('user_id', auth()->id())->latest()->take(5)->get();
             @endphp
             <details class="notif-menu shrink-0">
-                <summary class="notif-bell" aria-label="Notifications{{ $unread ? " ({$unread} unread)" : '' }}">
+                <summary class="notif-bell" aria-label="Notifications{{ $unread ? " ({$unread} unread)" : '' }}"
+                         data-tip="Notifications">
                     <x-icon name="bell" size="18" />
                     @if ($unread)
                         <span class="notif-badge">{{ $unread > 99 ? '99+' : $unread }}</span>
@@ -135,10 +182,12 @@
                 </div>
             </details>
 
-            {{-- Display & accessibility belongs to the person, not to the
-                 account, so it sits in the shared top bar rather than in a
-                 profile page someone may never open. --}}
-            <x-access />
+            {{-- Guided tour: starts on its own the first time a person opens a
+                 dashboard, and this button replays it at any time. --}}
+            <button type="button" class="topbar-icon-btn tour-btn" data-tour-start
+                    aria-label="Take the guided tour" data-tip="Take a short guided tour">
+                <x-icon name="compass" size="18" />
+            </button>
 
             {{-- One identity readout, not a second way into the same screens.
                  The avatar used to be a sign-out button, then a profile link;

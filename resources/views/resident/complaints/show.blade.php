@@ -230,25 +230,27 @@
             ? [Number(data.lat), Number(data.lng)]
             : [{{ \App\Models\Barangay::CITY_CENTER[0] }}, {{ \App\Models\Barangay::CITY_CENTER[1] }}];
 
-        var map = L.map(host).setView(START, hasCoords ? 17 : {{ \App\Models\Barangay::CITY_ZOOM }});
+        var map = L.map(host, { scrollWheelZoom: false, fadeAnimation: false }).setView(START, hasCoords ? 17 : {{ \App\Models\Barangay::CITY_ZOOM }});
 
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
+        window.mapTiles(map);
+        L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
+        var esc = function (value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        };
 
         if (hasCoords) {
             var pin = window.cssVar('--primary', '#ffe600');
-            L.circleMarker([Number(data.lat), Number(data.lng)], {
-                radius: 9,
-                color: pin,
-                weight: 3,
-                fillColor: pin,
-                fillOpacity: 0.35
+            L.marker([Number(data.lat), Number(data.lng)], {
+                icon: window.mapPinIcon(pin),
+                title: data.title,
+                riseOnHover: true
             }).addTo(map).bindPopup(
-                '<strong>' + data.title + '</strong><br>' +
-                '<span class="mono dim">' + data.ref + '</span><br>' +
-                data.location + '<br><span class="muted">' + data.status + '</span>'
+                '<strong>' + esc(data.title) + '</strong><br>' +
+                '<span class="mono dim">' + esc(data.ref) + '</span><br>' +
+                esc(data.location) + '<br><span class="muted">' + esc(data.status) + '</span>'
             );
         }
 

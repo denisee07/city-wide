@@ -221,9 +221,9 @@ class QueueController extends Controller
             ['selector' => '#waitingList', 'html' => view('admin.queue.partials.waiting-list', $data)->render()],
             ['selector' => '#activeList', 'html' => view('admin.queue.partials.active-list', $data)->render()],
             ['selector' => '#finishedCard', 'html' => view('admin.queue.partials.finished', $data)->render()],
-            ['selector' => '#waitingBadge', 'html' => $data['waiting']->count().' queued'],
-            ['selector' => '#activeBadge', 'html' => $data['active']->count().' in progress'],
-            ['selector' => '#nextBadge', 'html' => $data['waiting']->count().' waiting'],
+            ['selector' => '#waitingBadge', 'html' => '<span id="waitingBadgeCount" data-count-up>'.$data['waiting']->count().'</span> queued'],
+            ['selector' => '#activeBadge', 'html' => '<span id="activeBadgeCount" data-count-up>'.$data['active']->count().'</span> in progress'],
+            ['selector' => '#nextBadge', 'html' => '<span id="nextBadgeCount" data-count-up>'.$data['waiting']->count().'</span> waiting'],
         ];
     }
 

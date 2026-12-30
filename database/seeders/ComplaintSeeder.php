@@ -35,11 +35,12 @@ class ComplaintSeeder extends Seeder
             unset($row['story']);
 
             // Every complaint belongs to the complainant's barangay. The map
-            // point becomes that barangay's centre nudged slightly, so markers
-            // in one barangay do not stack on a single pixel. The hard-coded
-            // coordinates in rows() pointed at a place that does not exist, so
-            // they are discarded here rather than edited row by row — rows that
-            // had no coordinate still have none.
+            // point becomes that barangay's centre nudged by a few dozen
+            // metres, so markers in one barangay do not stack on a single
+            // pixel but stay inside the barangay. The hard-coded coordinates in
+            // rows() pointed at a place that does not exist, so they are
+            // discarded here rather than edited row by row — rows that had no
+            // coordinate still have none.
             $author   = $byId->get((int) $row['user_id']);
             $barangay = $author?->barangay_id;
 
@@ -53,8 +54,8 @@ class ComplaintSeeder extends Seeder
                 $centre = Barangay::query()->find($barangay);
 
                 if ($centre !== null) {
-                    $row['latitude']  = round($centre->latitude + mt_rand(-45, 45) / 10000, 6);
-                    $row['longitude'] = round($centre->longitude + mt_rand(-45, 45) / 10000, 6);
+                    $row['latitude']  = round($centre->latitude + mt_rand(-12, 12) / 10000, 6);
+                    $row['longitude'] = round($centre->longitude + mt_rand(-12, 12) / 10000, 6);
                 }
             }
 

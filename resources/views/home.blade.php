@@ -201,12 +201,12 @@
             </div>
             <div class="stat tone-green">
                 <div class="stat-label">Coverage</div>
-                <div class="stat-value">7</div>
+                <div class="stat-value" data-count-up>7</div>
                 <div class="stat-meta">Puroks served across the barangay</div>
             </div>
             <div class="stat tone-amber">
                 <div class="stat-label">Portal</div>
-                <div class="stat-value">1</div>
+                <div class="stat-value" data-count-up>1</div>
                 <div class="stat-meta">One account for every transaction</div>
             </div>
         </div>
@@ -535,12 +535,10 @@ document.addEventListener('DOMContentLoaded', function () {
     /* Santa Rosa City centre — kept in Barangay::CITY_CENTER so the landing page
        and both portals always open on the same place. */
     var CENTER = [{{ \App\Models\Barangay::CITY_CENTER[0] }}, {{ \App\Models\Barangay::CITY_CENTER[1] }}];
-    var map = L.map(mapEl, { scrollWheelZoom: false }).setView(CENTER, {{ \App\Models\Barangay::CITY_ZOOM }});
+    var map = L.map(mapEl, { scrollWheelZoom: false, fadeAnimation: false }).setView(CENTER, {{ \App\Models\Barangay::CITY_ZOOM }});
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
+    window.mapTiles(map);
+    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
     /* The legend above this map names three colours; they come from the same
        tokens here, so the swatches and the pins cannot disagree. */
@@ -561,8 +559,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     fetchJson('{{ url('/api/map/points') }}').then(function (points) {
         (points || []).forEach(function (p) {
-            L.circleMarker([p.latitude, p.longitude], {
-                radius: 7, color: '#1a1300', weight: 2, fillColor: landmarkPin, fillOpacity: .95
+            L.marker([p.latitude, p.longitude], {
+                icon: window.mapPinIcon(landmarkPin),
+                title: p.label || 'Barangay landmark'
             }).addTo(map).bindPopup('<strong>' + esc(p.label) + '</strong>');
         });
     });
@@ -570,8 +569,9 @@ document.addEventListener('DOMContentLoaded', function () {
     fetchJson('{{ url('/api/map/complaints') }}').then(function (items) {
         (items || []).forEach(function (c) {
             var color = (c.priority === 'urgent' || c.priority === 'high') ? urgentPin : routinePin;
-            L.circleMarker([c.latitude, c.longitude], {
-                radius: 6, color: '#1a1300', weight: 2, fillColor: color, fillOpacity: .95
+            L.marker([c.latitude, c.longitude], {
+                icon: window.mapPinIcon(color),
+                title: c.title
             }).addTo(map).bindPopup(
                 '<strong>' + esc(c.title) + '</strong><br>' +
                 esc(c.reference_no) + ' &middot; ' + esc(c.location) + '<br>' +

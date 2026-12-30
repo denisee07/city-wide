@@ -13,8 +13,10 @@
     @include('partials.form-errors')
 
     <section class="card" style="max-width:760px">
-        <form method="POST" action="{{ route('resident.emergency.store') }}" enctype="multipart/form-data">
+        <form method="POST" action="{{ route('resident.emergency.store') }}" enctype="multipart/form-data" data-multistep>
             @csrf
+            <div class="card-body">
+            <fieldset class="form-step" data-step-title="The incident">
             <div class="form-grid">
                 <div class="field">
                     <label>Emergency category *</label>
@@ -47,6 +49,11 @@
                     <label>Description *</label>
                     <textarea name="description" class="input" rows="4" required>{{ old('description') }}</textarea>
                 </div>
+            </div>
+            </fieldset>
+
+            <fieldset class="form-step" data-step-title="Photo &amp; exact spot">
+            <div class="form-grid">
                 <div class="field">
                     <label>Latitude (optional)</label>
                     <input type="text" name="latitude" class="input" value="{{ old('latitude') }}">
@@ -60,7 +67,9 @@
                     <input type="file" name="photo" class="input" accept="image/*">
                 </div>
             </div>
-            <div class="row" style="margin-top:1rem">
+            </fieldset>
+            </div>
+            <div class="row form-final" style="padding:0 1.3rem 1.3rem">
                 <button type="submit" class="btn btn-danger">Submit emergency report</button>
                 <a href="{{ route('resident.emergency.index') }}" class="btn btn-ghost">Cancel</a>
             </div>

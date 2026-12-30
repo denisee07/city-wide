@@ -76,11 +76,14 @@
                 <a href="{{ route('resident.appointments.create') }}" class="btn btn-ghost">
                     <x-icon name="calendar" /> Book a slot
                 </a>
+                <button type="button" class="btn btn-ghost" data-tour-start>
+                    <x-icon name="compass" /> Take the tour
+                </button>
             </div>
         </section>
     @endif
 
-    <div class="stats">
+    <div class="stats" data-tour="dashboard">
         <div class="stat tone-cyan">
             <div class="stat-label">Open complaints</div>
             <div class="stat-value" data-count-up>{{ $openComplaints }}</div>
@@ -278,6 +281,40 @@
                         </a>
                     @endif
                 </div>
+            </div>
+
+            {{-- ============ recent activity ============ --}}
+            <div class="card">
+                <div class="card-head">
+                    <h2 class="card-title"><x-icon name="clock" /> Recent activity</h2>
+                    @if ($recentActivity->isNotEmpty())
+                        <span class="badge badge-neutral">{{ $recentActivity->count() }} latest</span>
+                    @endif
+                </div>
+
+                @if ($recentActivity->isEmpty())
+                    <div class="empty">
+                        <div class="ico"><x-icon name="clock" size="24" /></div>
+                        <h3>Nothing here yet</h3>
+                        <p>File a complaint, request a document or book an appointment. Your latest transactions will show here.</p>
+                        <a href="{{ route('resident.complaints.create') }}" class="btn btn-primary btn-sm">
+                            <x-icon name="plus" size="15" /> File a complaint
+                        </a>
+                    </div>
+                @else
+                    <div class="list">
+                        @foreach ($recentActivity as $item)
+                            <a href="{{ $item['url'] }}" class="list-item recent-item">
+                                <span class="avatar sm neutral r-ico"><x-icon name="{{ $item['icon'] }}" size="14" /></span>
+                                <div class="grow">
+                                    <div class="bold small">{{ \Illuminate\Support\Str::limit($item['title'], 52) }}</div>
+                                    <div class="tiny dim">{{ $item['meta'] }}</div>
+                                </div>
+                                <span class="r-time">{{ $item['time']->diffForHumans(null, true) }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             <div class="card">

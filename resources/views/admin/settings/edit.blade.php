@@ -59,6 +59,17 @@
             </section>
 
             <div class="stack">
+                <section class="card settings-display">
+                    <div class="card-head">
+                        <h2 class="card-title"><x-icon name="eye" /> Display &amp; accessibility</h2>
+                        <span class="badge badge-neutral">This device</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="small muted">Theme, text size, contrast, spacing and motion for this browser. Saved on this device.</p>
+                        <x-access inline />
+                    </div>
+                </section>
+
                 <section class="card">
                     <div class="card-head">
                         <h2 class="card-title"><x-icon name="eye" /> Live preview</h2>

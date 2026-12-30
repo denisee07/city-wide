@@ -21,7 +21,7 @@
     </div>
 
     <div class="grid grid-23">
-        <form class="card" method="POST" action="{{ route('resident.complaints.store') }}">
+        <form class="card" method="POST" action="{{ route('resident.complaints.store') }}" data-multistep>
             @csrf
 
             <div class="card-head">
@@ -30,6 +30,10 @@
             </div>
 
             <div class="card-body">
+                {{-- Two steps keep the long form to a screenful at a time.
+                     With JS off both fieldsets stay visible and the form submits
+                     in one go as before. --}}
+                <fieldset class="form-step" data-step-title="The concern">
                 <div class="form-grid">
                     <div class="field span-2">
                         <label class="label" for="title">Title <span class="req">*</span></label>
@@ -66,7 +70,11 @@
                             <div class="error"><x-icon name="alert" size="13" /> {{ $message }}</div>
                         @enderror
                     </div>
+                </div>
+                </fieldset>
 
+                <fieldset class="form-step" data-step-title="Location &amp; details">
+                <div class="form-grid">
                     <div class="field span-2">
                         <label class="label" for="location">Where did it happen? <span class="req">*</span></label>
                         <input class="input" id="location" name="location" maxlength="190"
@@ -89,7 +97,7 @@
                     <div class="field">
                         <label class="label" for="latitude">Latitude <span class="dim">(optional)</span></label>
                         <input class="input mono" id="latitude" name="latitude" inputmode="decimal"
-                               value="{{ old('latitude') }}" placeholder="14.604200">
+                               value="{{ old('latitude') }}" placeholder="14.312700">
                         @error('latitude')
                             <div class="error"><x-icon name="alert" size="13" /> {{ $message }}</div>
                         @enderror
@@ -98,19 +106,36 @@
                     <div class="field">
                         <label class="label" for="longitude">Longitude <span class="dim">(optional)</span></label>
                         <input class="input mono" id="longitude" name="longitude" inputmode="decimal"
-                               value="{{ old('longitude') }}" placeholder="121.041000">
+                               value="{{ old('longitude') }}" placeholder="121.110300">
                         @error('longitude')
                             <div class="error"><x-icon name="alert" size="13" /> {{ $message }}</div>
                         @enderror
                     </div>
+
+                    <div class="field span-2">
+                        <label class="label" for="pinPicker">Pin the exact spot on the map <span class="dim">(optional)</span></label>
+                        <div class="map-wrap map-picker" id="pinPicker" role="application"
+                             aria-label="Map. Click to drop a pin where the complaint happened."></div>
+                        <div class="map-pick-hint">
+                            <span class="dot"></span>
+                            <span>Click the map to drop a pin. Drag the pin to adjust it. The latitude and longitude fields fill in for you.</span>
+                        </div>
+                    </div>
                 </div>
 
-                <button type="button" class="btn btn-info btn-sm mt-1" id="geoBtn">
-                    <x-icon name="pin" size="14" /> Use my current location
-                </button>
+                <div class="row" style="gap:.5rem;flex-wrap:wrap">
+                    <button type="button" class="btn btn-info btn-sm" id="geoBtn">
+                        <x-icon name="pin" size="14" /> Use my current location
+                        <span class="tiny dim" style="font-weight:500">(fills the two fields above)</span>
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="pinClear">
+                        <x-icon name="refresh" size="14" /> Clear pin
+                    </button>
+                </div>
+                </fieldset>
             </div>
 
-            <div class="card-foot">
+            <div class="card-foot form-final">
                 <div class="row between">
                     <span class="tiny dim">Required fields are marked with an asterisk.</span>
                     <div class="row">
@@ -156,10 +181,121 @@
     </div>
 @endsection
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
+@endpush
+
 @push('scripts')
+<script src="{{ asset('vendor/leaflet/leaflet.js') }}" defer></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var btn = document.getElementById('geoBtn');
+        var clearBtn = document.getElementById('pinClear');
+        var latIn = document.getElementById('latitude');
+        var lngIn = document.getElementById('longitude');
+        var host = document.getElementById('pinPicker');
+
+        var HOME = [
+            {{ auth()->user()?->barangay?->latitude ?? \App\Models\Barangay::CITY_CENTER[0] }},
+            {{ auth()->user()?->barangay?->longitude ?? \App\Models\Barangay::CITY_CENTER[1] }}
+        ];
+        var HOME_ZOOM = {{ auth()->user()?->barangay ? 14 : \App\Models\Barangay::CITY_ZOOM }};
+
+        var map = null;
+        var pin = null;
+
+        function readCoords() {
+            if (!latIn || !lngIn) return null;
+            var lat = parseFloat(latIn.value);
+            var lng = parseFloat(lngIn.value);
+            if (!isFinite(lat) || !isFinite(lng)) return null;
+            if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+            return [lat, lng];
+        }
+
+        function writeCoords(lat, lng) {
+            if (latIn) latIn.value = Number(lat).toFixed(6);
+            if (lngIn) lngIn.value = Number(lng).toFixed(6);
+        }
+
+        function placePin(latlng, pan) {
+            if (!map) return;
+            if (!pin) {
+                pin = L.marker(latlng, {
+                    icon: window.mapPinIcon(window.cssVar('--primary', '#ffe600')),
+                    draggable: true,
+                    title: 'Complaint location pin'
+                }).addTo(map);
+                pin.on('dragend', function () {
+                    var p = pin.getLatLng();
+                    writeCoords(p.lat, p.lng);
+                });
+            } else {
+                pin.setLatLng(latlng);
+            }
+            writeCoords(latlng.lat, latlng.lng);
+            if (pan) map.panTo(latlng, { animate: true });
+        }
+
+        /* Build the map only when its container has a real size. The fieldset
+           starts hidden inside the multi-step form, so the map waits until
+           the form shows this step instead of starting in a zero-height box. */
+        function initMap() {
+            if (map || !host || typeof L === 'undefined') return;
+            if (!host.getBoundingClientRect().height) return;
+
+            var start = readCoords();
+            map = L.map(host, { scrollWheelZoom: false, fadeAnimation: false }).setView(start || HOME, start ? 16 : HOME_ZOOM);
+            window.mapTiles(map);
+            L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
+            map.on('click', function (e) {
+                placePin(e.latlng, false);
+            });
+
+            if (start) placePin(L.latLng(start[0], start[1]), false);
+        }
+
+        if (host && typeof L !== 'undefined') {
+            initMap();
+
+            [latIn, lngIn].forEach(function (input) {
+                if (!input) return;
+                input.addEventListener('input', function () {
+                    var coords = readCoords();
+                    if (coords && map) placePin(L.latLng(coords[0], coords[1]), false);
+                });
+            });
+
+            if (window.ResizeObserver) {
+                new ResizeObserver(function () {
+                    if (!map) initMap();
+                    else map.invalidateSize();
+                }).observe(host);
+            }
+
+            var form = host.closest('form');
+            if (form) {
+                form.addEventListener('step:shown', function () {
+                    if (!map) initMap();
+                    else map.invalidateSize();
+                });
+            }
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                if (latIn) latIn.value = '';
+                if (lngIn) lngIn.value = '';
+                if (map && pin) {
+                    map.removeLayer(pin);
+                    pin = null;
+                    map.setView(HOME, HOME_ZOOM);
+                }
+                window.toast && window.toast('Pin cleared.', 'info');
+            });
+        }
+
         if (!btn) return;
 
         btn.addEventListener('click', function () {
@@ -171,15 +307,19 @@
             btn.disabled = true;
 
             navigator.geolocation.getCurrentPosition(function (pos) {
-                var lat = document.getElementById('latitude');
-                var lng = document.getElementById('longitude');
-                if (lat) lat.value = pos.coords.latitude.toFixed(6);
-                if (lng) lng.value = pos.coords.longitude.toFixed(6);
+                var lat = pos.coords.latitude;
+                var lng = pos.coords.longitude;
+                writeCoords(lat, lng);
+                if (map) {
+                    var here = L.latLng(lat, lng);
+                    placePin(here, true);
+                    map.setView(here, Math.max(map.getZoom(), 16));
+                }
                 btn.disabled = false;
-                window.toast && window.toast('Coordinates captured from your device.', 'success');
+                window.toast && window.toast('Location captured and pinned on the map.', 'success');
             }, function () {
                 btn.disabled = false;
-                window.toast && window.toast('Location unavailable — please type the coordinates manually.', 'error');
+                window.toast && window.toast('Location unavailable — click the map or type the coordinates.', 'error');
             }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
         });
     });

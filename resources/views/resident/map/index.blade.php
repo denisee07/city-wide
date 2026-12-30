@@ -28,6 +28,22 @@
                     <span class="badge badge-cyan"><x-icon name="refresh" size="13" /> Auto-refreshing</span>
                 </div>
                 <div class="card-body">
+                    <div class="map-toolbar">
+                        <div class="row" style="gap:.4rem" role="group" aria-label="Map area">
+                            @if ($focusBarangay)
+                                <button type="button" class="chip active" data-area="barangay" aria-pressed="true">
+                                    {{ $focusBarangay['short'] }} only
+                                </button>
+                                <button type="button" class="chip" data-area="city" aria-pressed="false">
+                                    Whole city
+                                </button>
+                            @endif
+                        </div>
+                        <button type="button" class="btn btn-sm btn-ghost" id="mapFit">
+                            <x-icon name="layers" size="14" /> Fit all pins
+                        </button>
+                    </div>
+
                     <div class="map-wrap" id="map"></div>
 
                     <div class="map-legend">
@@ -72,8 +88,8 @@
                 </div>
                 <div class="card-body">
                     <div class="detail-list">
-                        <div class="d"><dt>Centre</dt><dd>Santa Rosa City, Laguna</dd></div>
-                        <div class="d"><dt>Zoom</dt><dd class="mono">{{ (int) $zoom }} &middot; city view</dd></div>
+                        <div class="d"><dt>Centre</dt><dd>{{ $focusBarangay['label'] ?? 'Santa Rosa City, Laguna' }}</dd></div>
+                        <div class="d"><dt>Zoom</dt><dd class="mono" id="mapZoom">{{ (int) $zoom }} &middot; {{ $focusBarangay ? 'barangay view' : 'city view' }}</dd></div>
                         <div class="d"><dt>Refresh</dt><dd>Every 30 seconds</dd></div>
                         <div class="d"><dt>Data source</dt><dd>Resident complaints</dd></div>
                     </div>
@@ -91,6 +107,7 @@
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 <style>
     #mapList .queue-row { cursor: pointer; }
+    #mapList .queue-row.is-active { border-color: var(--primary); background: var(--panel-3); }
 </style>
 @endpush
 
@@ -101,9 +118,12 @@
         var host = document.getElementById('map');
         if (!host || typeof L === 'undefined') return;
 
-        /* Santa Rosa City centre, supplied by Resident\MapController. */
         var CENTER = [{{ $latitude }}, {{ $longitude }}];
-        var ZOOM = {{ (int) $zoom }};
+        var HOME_ZOOM = {{ (int) $zoom }};
+        var CITY_CENTER = [{{ \App\Models\Barangay::CITY_CENTER[0] }}, {{ \App\Models\Barangay::CITY_CENTER[1] }}];
+        var CITY_ZOOM = {{ \App\Models\Barangay::CITY_ZOOM }};
+        var FOCUS = @json($focusBarangay);
+        var area = FOCUS ? 'barangay' : 'city';
 
         var esc = function (value) {
             return String(value == null ? '' : value)
@@ -129,40 +149,100 @@
             return '#60a5fa';
         };
 
-        var map = L.map(host).setView(CENTER, ZOOM);
+        var map = L.map(host, { scrollWheelZoom: false, fadeAnimation: false }).setView(CENTER, HOME_ZOOM);
+        window.mapTiles(map);
+        L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
-
-        /* barangay centre marker */
-        L.circleMarker(CENTER, {
-            radius: 8,
+        /* Centre marker: the resident's barangay hall, or the city centre
+           when the resident has no barangay on file. */
+        var centreLatLng = FOCUS ? [Number(FOCUS.lat), Number(FOCUS.lng)] : CITY_CENTER;
+        var centreName = FOCUS ? FOCUS.label + ' Barangay Hall' : 'Santa Rosa City Centre';
+        L.circleMarker(centreLatLng, {
+            radius: 9,
             color: '#ff5a4f',
             weight: 3,
             fillColor: '#ff5a4f',
             fillOpacity: 0.4
-        }).addTo(map).bindPopup('<strong>Barangay Hall</strong><br><span class="muted">Barangay centre</span>');
+        }).addTo(map).bindPopup('<strong>' + esc(centreName) + '</strong><br><span class="muted">' + (FOCUS ? 'Barangay centre' : 'City centre') + '</span>');
 
         var complaintLayer = L.layerGroup().addTo(map);
+        var placeLayer = L.layerGroup().addTo(map);
         var markersById = {};
+        var allRows = [];
+        var placePoints = [];
+        var lastPinPoints = [];
+        var initialFitDone = false;
 
-        var renderPins = function (rows) {
+        var visibleRows = function () {
+            if (area === 'barangay' && FOCUS) {
+                return allRows.filter(function (row) {
+                    return Number(row.barangay_id) === Number(FOCUS.id);
+                });
+            }
+            return allRows.slice();
+        };
+
+        var setActiveRow = function (id) {
+            var list = document.getElementById('mapList');
+            if (!list) return;
+            list.querySelectorAll('[data-pin]').forEach(function (node) {
+                node.classList.toggle('is-active', node.getAttribute('data-pin') === String(id));
+            });
+        };
+
+        var updateZoomLabel = function () {
+            var label = document.getElementById('mapZoom');
+            if (!label) return;
+            var view = (area === 'barangay' && FOCUS) ? FOCUS.short + ' view' : 'city view';
+            label.textContent = map.getZoom() + ' · ' + view;
+        };
+
+        var renderPins = function () {
             complaintLayer.clearLayers();
             markersById = {};
+            lastPinPoints = [];
 
+            var rows = visibleRows();
             var list = document.getElementById('mapList');
             var count = document.getElementById('pinCount');
-            if (count) count.textContent = (rows || []).length + ' pinned';
+            if (count) count.textContent = rows.length + ' pinned';
 
             if (!list) return;
 
-            if (!rows || !rows.length) {
+            rows.forEach(function (row) {
+                if (row.latitude == null || row.longitude == null) return;
+
+                var lat = Number(row.latitude);
+                var lng = Number(row.longitude);
+                if (!isFinite(lat) || !isFinite(lng)) return;
+
+                var color = priorityColor(row.priority);
+                var marker = L.marker([lat, lng], {
+                    icon: window.mapPinIcon(color),
+                    title: row.title,
+                    riseOnHover: true
+                });
+
+                marker.bindPopup(
+                    '<strong>' + esc(row.title) + '</strong><br>' +
+                    '<span class="mono dim">' + esc(row.reference_no) + '</span><br>' +
+                    esc(row.location) + '<br>' +
+                    '<span class="badge ' + statusClass(row.status) + '">' + esc(String(row.status).replace(/_/g, ' ')) + '</span>'
+                );
+                marker.on('click', function () { setActiveRow(row.id); });
+                marker.addTo(complaintLayer);
+
+                markersById[row.id] = marker;
+                lastPinPoints.push([lat, lng]);
+            });
+
+            if (!rows.length) {
                 list.innerHTML = '<div class="empty">' +
                     '<div class="ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>' +
                     '<h3>No pinned complaints</h3>' +
-                    '<p>Reports with coordinates appear here as soon as residents file them.</p>' +
+                    '<p>' + (area === 'barangay' && FOCUS
+                        ? 'Reports with coordinates in ' + esc(FOCUS.short) + ' appear here as soon as residents file them.'
+                        : 'Reports with coordinates appear here as soon as residents file them.') + '</p>' +
                     '</div>';
                 return;
             }
@@ -178,46 +258,56 @@
             }).join('');
 
             list.querySelectorAll('[data-pin]').forEach(function (node) {
-                var marker = markersById[node.getAttribute('data-pin')];
-                if (marker) {
-                    node.addEventListener('click', function () {
-                        marker.openPopup();
-                        map.panTo(marker.getLatLng());
-                    });
-                }
+                node.addEventListener('click', function () {
+                    var marker = markersById[node.getAttribute('data-pin')];
+                    if (!marker) return;
+                    setActiveRow(node.getAttribute('data-pin'));
+                    map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.55 });
+                    marker.openPopup();
+                });
             });
         };
 
+        var fitAll = function () {
+            var points = lastPinPoints.slice();
+            if (area === 'city') {
+                points = points.concat(placePoints);
+            }
+            if (area === 'barangay' && FOCUS) {
+                points.push(centreLatLng);
+                window.mapFitBounds(map, points, centreLatLng, 15);
+            } else {
+                window.mapFitBounds(map, points, CITY_CENTER, CITY_ZOOM);
+            }
+            updateZoomLabel();
+        };
+
+        document.querySelectorAll('[data-area]').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                var next = chip.getAttribute('data-area');
+                if (next === area) return;
+                area = next;
+                document.querySelectorAll('[data-area]').forEach(function (other) {
+                    var on = other === chip;
+                    other.classList.toggle('active', on);
+                    other.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                renderPins();
+                fitAll();
+            });
+        });
+
+        var fitBtn = document.getElementById('mapFit');
+        if (fitBtn) fitBtn.addEventListener('click', fitAll);
+
         window.pollUrl('{{ url('/api/map/complaints') }}', function (rows) {
             if (!Array.isArray(rows)) return;
-
-            complaintLayer.clearLayers();
-            markersById = {};
-
-            rows.forEach(function (row) {
-                if (row.latitude == null || row.longitude == null) return;
-
-                var color = priorityColor(row.priority);
-                var marker = L.circleMarker([row.latitude, row.longitude], {
-                    radius: 8,
-                    color: color,
-                    weight: 3,
-                    fillColor: color,
-                    fillOpacity: 0.35
-                });
-
-                marker.bindPopup(
-                    '<strong>' + esc(row.title) + '</strong><br>' +
-                    '<span class="mono dim">' + esc(row.reference_no) + '</span><br>' +
-                    esc(row.location) + '<br>' +
-                    '<span class="badge ' + statusClass(row.status) + '">' + esc(String(row.status).replace(/_/g, ' ')) + '</span>'
-                );
-
-                marker.addTo(complaintLayer);
-                markersById[row.id] = marker;
-            });
-
-            renderPins(rows);
+            allRows = rows;
+            renderPins();
+            if (!initialFitDone) {
+                initialFitDone = true;
+                fitAll();
+            }
         }, 30000);
 
         fetch('{{ url('/api/map/points') }}', { headers: { 'Accept': 'application/json' } })
@@ -225,19 +315,32 @@
             .then(function (points) {
                 if (!Array.isArray(points)) return;
 
+                placeLayer.clearLayers();
+                placePoints = [];
+
                 points.forEach(function (point) {
                     if (point.latitude == null || point.longitude == null) return;
 
-                    L.circleMarker([point.latitude, point.longitude], {
+                    var lat = Number(point.latitude);
+                    var lng = Number(point.longitude);
+                    if (!isFinite(lat) || !isFinite(lng)) return;
+
+                    var marker = L.circleMarker([lat, lng], {
                         radius: 6,
-                        color: '#34d399',
+                        color: '#0b0907',
                         weight: 2,
                         fillColor: '#34d399',
-                        fillOpacity: 0.3
-                    }).addTo(map).bindPopup('<strong>' + esc(point.label) + '</strong><br><span class="muted">' + esc(point.type || 'point') + '</span>');
+                        fillOpacity: 0.95
+                    });
+
+                    marker.bindPopup('<strong>' + esc(point.label) + '</strong><br><span class="muted">' + esc(point.type || 'community point') + '</span>');
+                    marker.addTo(placeLayer);
+                    placePoints.push([lat, lng]);
                 });
             })
             .catch(function () {});
+
+        map.on('zoomend', updateZoomLabel);
 
         setTimeout(function () { map.invalidateSize(); }, 300);
     });

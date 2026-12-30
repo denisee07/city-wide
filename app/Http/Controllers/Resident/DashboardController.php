@@ -7,6 +7,7 @@ use App\Models\Announcement;
 use App\Models\Appointment;
 use App\Models\Complaint;
 use App\Models\DocumentRequest;
+use App\Models\EmergencyReport;
 use App\Models\QueueTicket;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Auth;
@@ -55,8 +56,44 @@ class DashboardController extends Controller
             && ! DocumentRequest::where('user_id', $id)->exists()
             && ! Appointment::where('user_id', $id)->exists();
 
+        /* One short feed of the resident's latest transactions, newest first,
+           so they can see what changed without opening each module. */
+        $recentActivity = collect()
+            ->merge(Complaint::mine($id)->latest()->take(3)->get()->map(fn (Complaint $c) => [
+                'icon' => 'alert',
+                'title' => 'Complaint: '.$c->title,
+                'meta' => $c->reference_no.' · '.(\App\Enums\ComplaintStatus::options()[$c->status] ?? ucfirst($c->status)),
+                'time' => $c->created_at,
+                'url' => route('resident.complaints.show', $c),
+            ]))
+            ->merge(DocumentRequest::where('user_id', $id)->latest()->take(3)->get()->map(fn (DocumentRequest $d) => [
+                'icon' => 'file',
+                'title' => 'Document: '.$d->typeName(),
+                'meta' => $d->reference_no.' · '.$d->statusLabel(),
+                'time' => $d->created_at,
+                'url' => route('resident.documents.show', $d),
+            ]))
+            ->merge(Appointment::where('user_id', $id)->latest()->take(3)->get()->map(fn (Appointment $a) => [
+                'icon' => 'calendar',
+                'title' => 'Appointment: '.$a->subject,
+                'meta' => $a->reference_no.' · '.$a->statusLabel(),
+                'time' => $a->created_at,
+                'url' => route('resident.appointments.index'),
+            ]))
+            ->merge(EmergencyReport::where('user_id', $id)->latest()->take(2)->get()->map(fn (EmergencyReport $e) => [
+                'icon' => 'shield',
+                'title' => 'Emergency: '.$e->categoryName(),
+                'meta' => $e->reference_no.' · '.$e->statusLabel(),
+                'time' => $e->created_at,
+                'url' => route('resident.emergency.show', $e),
+            ]))
+            ->sortByDesc('time')
+            ->take(6)
+            ->values();
+
         return view('resident.dashboard', [
             'user' => $user,
+            'recentActivity' => $recentActivity,
             'openComplaints' => $openComplaints,
             'activeDocuments' => $activeDocuments,
             'upcomingAppointments' => $upcoming,

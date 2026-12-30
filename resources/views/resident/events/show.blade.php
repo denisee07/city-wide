@@ -35,7 +35,7 @@
             </div>
             <div style="margin-top:1rem">
                 <h4>Your QR code</h4>
-                <code style="display:block;padding:.75rem;background:#000;border-radius:6px;word-break:break-all">{{ $registration->qr_code }}</code>
+                <code style="display:block;padding:.75rem;background:var(--bg-soft);border:1px solid var(--border);color:var(--text);border-radius:6px;word-break:break-all">{{ $registration->qr_code }}</code>
             </div>
         @endif
     </section>

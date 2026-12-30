@@ -186,6 +186,20 @@
                 </div>
             </div>
 
+            {{-- Display preferences belong to the person and this browser, not
+                 to the account record. Changing them never marks the form
+                 dirty; public/js/app.js ignores [data-access] events there. --}}
+            <section class="card settings-display">
+                <div class="card-head">
+                    <h2 class="card-title"><x-icon name="eye" /> Display &amp; accessibility</h2>
+                    <span class="badge badge-neutral">This device</span>
+                </div>
+                <div class="card-body">
+                    <p class="small muted">Theme, text size, contrast, spacing and motion for this browser. Saved on this device.</p>
+                    <x-access inline />
+                </div>
+            </section>
+
             {{-- "My complaints / Document requests / Appointments" repeated the
                  three sidebar rows a resident is already looking at, so the
                  card went. The sidebar is the only place destinations live. --}}

@@ -13,28 +13,32 @@
     stylesheet, so a page with JavaScript switched off simply shows a button
     that does nothing, instead of a permanently open panel nobody asked for.
 --}}
-@props([])
+@props(['inline' => false])
 
 @php
     $id = 'access-'.(\Illuminate\Support\Facades\Request::path() === '/' ? 'home' : str_replace('/', '-', \Illuminate\Support\Facades\Request::path()));
 @endphp
 
-<div class="access-wrap" data-access>
-    <button type="button"
-            class="access-btn"
-            data-access-toggle
-            aria-expanded="false"
-            aria-haspopup="true"
-            aria-controls="{{ $id }}">
-        <x-icon name="eye" size="15" />
-        <span class="access-btn-label">Display</span>
-    </button>
+<div class="access-wrap{{ $inline ? ' is-inline' : '' }}" data-access>
+    @unless ($inline)
+        <button type="button"
+                class="access-btn"
+                data-access-toggle
+                aria-expanded="false"
+                aria-haspopup="true"
+                aria-controls="{{ $id }}"
+                data-tip="Theme, text size, contrast, spacing and motion">
+            <x-icon name="eye" size="15" />
+            <span class="access-btn-label">Display</span>
+        </button>
+    @endunless
 
-    <div class="access-panel" id="{{ $id }}" role="group" aria-label="Display and accessibility" data-access-panel hidden>
+    <div class="access-panel" id="{{ $id }}" role="group" aria-label="Display and accessibility" data-access-panel @unless ($inline) hidden @endunless>
         <fieldset>
             <legend>Theme</legend>
             <div class="access-opts">
                 <label><input type="radio" name="{{$id}}-theme" data-access-key="theme" value="default"><span>City (default)</span></label>
+                <label><input type="radio" name="{{$id}}-theme" data-access-key="theme" value="light"><span>White</span></label>
                 <label><input type="radio" name="{{$id}}-theme" data-access-key="theme" value="terminal"><span>Terminal</span></label>
             </div>
         </fieldset>
@@ -63,6 +67,13 @@
                 <label><input type="radio" name="{{$id}}-motion" data-access-key="motion" value="auto"><span>Automatic</span></label>
                 <label><input type="radio" name="{{$id}}-motion" data-access-key="motion" value="reduce"><span>Reduce</span></label>
                 <label><input type="radio" name="{{$id}}-motion" data-access-key="motion" value="full"><span>Allow</span></label>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Reading</legend>
+            <div class="access-opts">
+                <label><input type="checkbox" data-access-key="spacing" value="on"><span>More line spacing</span></label>
             </div>
         </fieldset>
 

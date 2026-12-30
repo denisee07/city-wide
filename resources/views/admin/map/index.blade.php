@@ -21,6 +21,7 @@
             'resolved' => '--success',
             'closed' => '--danger',
         ];
+        $complaintsUrl = url('/api/map/complaints').($barangayId ? '?barangay='.$barangayId : '');
     @endphp
 
     <div class="page-head">
@@ -64,6 +65,13 @@
                 <span class="badge badge-cyan" id="mapShown" aria-live="polite">{{ $plotted }} marker(s)</span>
             </div>
             <div class="card-body">
+                <div class="map-toolbar">
+                    <span class="tiny dim">Showing {{ $scopeLabel }} · pins point at the reported coordinates</span>
+                    <button type="button" class="btn btn-sm btn-ghost" id="adminMapFit">
+                        <x-icon name="layers" size="14" /> Fit all pins
+                    </button>
+                </div>
+
                 <div id="adminMap" class="map-wrap"></div>
 
                 <div class="map-legend">
@@ -101,7 +109,7 @@
                 </div>
                 <div class="card-body">
                     <div class="detail-list">
-                        <div class="d"><dt>Circle colour</dt><dd>Current case status</dd></div>
+                        <div class="d"><dt>Pin colour</dt><dd>Current case status</dd></div>
                         <div class="d"><dt>Click a pin</dt><dd>Title, category &amp; reference</dd></div>
                         <div class="d"><dt>Blue dots</dt><dd>Barangay facilities &amp; landmarks</dd></div>
                         <div class="d"><dt>Without pins</dt><dd>{{ $unplotted }} report(s) filed without coordinates</dd></div>
@@ -149,16 +157,17 @@
                 /* MapController supplies the centre: the official's barangay, or the
                    whole city for the city office. Do not hardcode a location here. */
                 var CENTER = [{{ $latitude }}, {{ $longitude }}];
-                var map = L.map(el).setView(CENTER, {{ (int) $zoom }});
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap contributors'
-                }).addTo(map);
+                var HOME_ZOOM = {{ (int) $zoom }};
+                var map = L.map(el, { scrollWheelZoom: false, fadeAnimation: false }).setView(CENTER, HOME_ZOOM);
+                window.mapTiles(map);
+                L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
                 var complaints = L.layerGroup().addTo(map);
                 var points = L.layerGroup().addTo(map);
                 var all = [];
                 var filter = 'all';
+                var shownPoints = [];
+                var initialFitDone = false;
 
                 function esc(value) {
                     return String(value === null || value === undefined ? '' : value)
@@ -171,6 +180,7 @@
                 function render() {
                     refreshColors();
                     complaints.clearLayers();
+                    shownPoints = [];
                     var shown = 0;
 
                     all.forEach(function (c) {
@@ -178,15 +188,18 @@
                         if (c.latitude === null || c.latitude === undefined) return;
                         if (c.longitude === null || c.longitude === undefined) return;
 
+                        var lat = Number(c.latitude);
+                        var lng = Number(c.longitude);
+                        if (!isFinite(lat) || !isFinite(lng)) return;
+
                         var color = colors[c.status] || colors.received;
                         shown++;
+                        shownPoints.push([lat, lng]);
 
-                        L.circleMarker([c.latitude, c.longitude], {
-                            radius: 9,
-                            color: color,
-                            weight: 2,
-                            fillColor: color,
-                            fillOpacity: .35
+                        L.marker([lat, lng], {
+                            icon: window.mapPinIcon(color),
+                            title: c.title,
+                            riseOnHover: true
                         })
                             .addTo(complaints)
                             .bindPopup(
@@ -200,6 +213,10 @@
                     if (badge) badge.textContent = shown + ' marker(s)';
                 }
 
+                function fitAll() {
+                    window.mapFitBounds(map, shownPoints, CENTER, HOME_ZOOM);
+                }
+
                 document.querySelectorAll('[data-map-filter]').forEach(function (chip) {
                     chip.addEventListener('click', function () {
                         document.querySelectorAll('[data-map-filter]').forEach(function (c) {
@@ -210,26 +227,39 @@
                         chip.setAttribute('aria-pressed', 'true');
                         filter = chip.getAttribute('data-map-filter');
                         render();
+                        fitAll();
                     });
                 });
 
-                window.pollUrl('{{ url('/api/map/complaints') }}', function (data) {
+                var fitBtn = document.getElementById('adminMapFit');
+                if (fitBtn) fitBtn.addEventListener('click', fitAll);
+
+                window.pollUrl('{{ $complaintsUrl }}', function (data) {
                     all = Array.isArray(data) ? data : [];
                     render();
+                    if (!initialFitDone) {
+                        initialFitDone = true;
+                        fitAll();
+                    }
                 }, 15000);
 
                 window.pollUrl('{{ url('/api/map/points') }}', function (data) {
+                    refreshColors();
                     points.clearLayers();
                     (Array.isArray(data) ? data : []).forEach(function (p) {
                         if (p.latitude === null || p.latitude === undefined) return;
                         if (p.longitude === null || p.longitude === undefined) return;
 
-                        L.circleMarker([p.latitude, p.longitude], {
+                        var lat = Number(p.latitude);
+                        var lng = Number(p.longitude);
+                        if (!isFinite(lat) || !isFinite(lng)) return;
+
+                        L.circleMarker([lat, lng], {
                             radius: 5,
-                            color: colors.point,
+                            color: '#0b0907',
                             weight: 2,
                             fillColor: colors.point,
-                            fillOpacity: .6
+                            fillOpacity: .95
                         }).addTo(points).bindTooltip(p.label || 'Barangay point');
                     });
                 }, 30000);

@@ -51,6 +51,43 @@
         </div>
     </div>
 
+    {{-- ============ start here: a short guide for a new officer ============ --}}
+    <section class="welcome" data-dismiss="brgy:admin-welcome">
+        <button type="button" class="dismiss-x" data-dismiss-btn aria-label="Dismiss this guide" title="Dismiss this guide">&times;</button>
+        <span class="eyebrow">Start here</span>
+        <h2>Three things to check first.</h2>
+        <p>
+            The console follows the order of the work: review cases, serve the counter, then publish updates.
+            Close this card when you know your way around.
+        </p>
+
+        <div class="welcome-track">
+            <div class="welcome-step">
+                <span class="n">STEP 01</span>
+                <strong>Review new cases</strong>
+                <span>Complaints, document requests and appointments that need a first look.</span>
+            </div>
+            <div class="welcome-step">
+                <span class="n">STEP 02</span>
+                <strong>Serve the counter</strong>
+                <span>Call the next ticket on the queue board and update its status.</span>
+            </div>
+            <div class="welcome-step">
+                <span class="n">STEP 03</span>
+                <strong>Publish updates</strong>
+                <span>Send an announcement so residents see the change on their dashboard.</span>
+            </div>
+        </div>
+
+        <div class="welcome-actions">
+            <button type="button" class="btn btn-primary" data-tour-start>
+                <x-icon name="compass" size="16" /> Take the guided tour
+            </button>
+            <a href="{{ route('admin.complaints.index', ['status' => 'received']) }}" class="btn btn-ghost">Open new complaints</a>
+            <a href="{{ route('admin.queue.index') }}" class="btn btn-ghost">Open the queue board</a>
+        </div>
+    </section>
+
     {{-- ============ start here: the one card a newcomer reads first ============ --}}
     @php
         $pendingWork = collect($attention)->filter(fn (array $a) => $a['count'] > 0);
@@ -80,9 +117,17 @@
         </div>
     @endif
 
-    {{-- ============ headline numbers ============ --}}
-    <div class="stats mb-3">
-        @foreach ($stats as $stat)
+    {{-- ============ headline numbers ============
+         The four numbers an officer acts on lead. The other six measures stay
+         one click away under "More city numbers", so the top of the dashboard
+         is not a wall of ten equal tiles. --}}
+    @php
+        $primaryStats = array_slice($stats, 0, 4);
+        $moreStats = array_slice($stats, 4);
+    @endphp
+
+    <div class="stats mb-3" data-tour="dashboard">
+        @foreach ($primaryStats as $stat)
             <a href="{{ $stat['href'] }}" class="stat tone-{{ $stat['tone'] }}">
                 <div class="row between items-center">
                     <span class="stat-label">{{ $stat['label'] }}</span>
@@ -93,6 +138,29 @@
             </a>
         @endforeach
     </div>
+
+    @if (count($moreStats))
+        <details class="more-stats mb-3">
+            <summary>
+                <x-icon name="layers" size="15" />
+                <span>More city numbers</span>
+                <span class="tiny dim">{{ count($moreStats) }} other measures</span>
+                <x-icon name="chevron" size="14" class="ms-chev" />
+            </summary>
+            <div class="stats">
+                @foreach ($moreStats as $stat)
+                    <a href="{{ $stat['href'] }}" class="stat tone-{{ $stat['tone'] }}">
+                        <div class="row between items-center">
+                            <span class="stat-label">{{ $stat['label'] }}</span>
+                            <x-icon name="{{ $stat['icon'] }}" size="16" class="dim" />
+                        </div>
+                        <div class="stat-value" data-count-up>{{ $stat['value'] }}</div>
+                        <div class="stat-meta">{{ $stat['meta'] }}</div>
+                    </a>
+                @endforeach
+            </div>
+        </details>
+    @endif
 
     {{-- ============ breakdown + queue ============ --}}
     <div class="grid grid-23 mb-3">
@@ -156,9 +224,9 @@
                         @endif
                     </div>
                     <div class="split">
-                        <div><span>Waiting</span><b>{{ $waiting }}</b></div>
-                        <div><span>Served</span><b>{{ $servedToday }}</b></div>
-                        <div><span>Skipped</span><b>{{ $skippedToday }}</b></div>
+                        <div><span>Waiting</span><b data-count-up>{{ $waiting }}</b></div>
+                        <div><span>Served</span><b data-count-up>{{ $servedToday }}</b></div>
+                        <div><span>Skipped</span><b data-count-up>{{ $skippedToday }}</b></div>
                     </div>
                 </div>
 

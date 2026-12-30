@@ -216,9 +216,10 @@ containing the page you are on opens itself, and the panel folds away entirely
 behind the ☰ control at any width (drawer plus backdrop on a phone, which also
 closes when you choose a link).
 
-**The Display button** (top bar, the public site nav, and both auth screens —
-because someone needs contrast and larger text to *read* the login page) offers
-six independent preferences:
+**The Display control** (the Settings page for administrators, My Profile for
+residents, the public site nav, and both auth screens — because someone needs
+contrast and larger text to *read* the login page) offers six independent
+preferences:
 
 1. **Theme** — *City* (the default dark blue) or *Terminal*: monochrome,
    monospace, flat, hairline borders, no gradients, glow or blur.

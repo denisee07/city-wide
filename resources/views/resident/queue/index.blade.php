@@ -37,7 +37,7 @@
                 <div class="split">
                     <div>
                         <span>Waiting in line</span>
-                        <b id="waitCount">{{ $waitingCount }}</b>
+                        <b id="waitCount" data-count-up>{{ $waitingCount }}</b>
                     </div>
                     <div>
                         <span>Your number</span>
@@ -49,7 +49,7 @@
             <div class="card">
                 <div class="card-head">
                     <h2 class="card-title"><x-icon name="users" /> Waiting list</h2>
-                    <span class="badge badge-cyan"><span id="waitCount2">{{ $waitingCount }}</span> in queue</span>
+                    <span class="badge badge-cyan"><span id="waitCount2" data-count-up>{{ $waitingCount }}</span> in queue</span>
                 </div>
                 <div class="card-body">
                     <div class="stack-sm" id="waitList">
@@ -201,6 +201,21 @@
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         };
 
+        var setNow = function (el, value) {
+            if (!el || el.textContent === String(value)) return;
+            el.textContent = value;
+            el.classList.remove('is-changed');
+            void el.offsetWidth;                      /* restart the flip */
+            el.classList.add('is-changed');
+        };
+
+        var setNum = function (el, value) {
+            if (!el) return;
+            var n = value == null ? 0 : value;
+            if (window.animateNumber) window.animateNumber(el, n);
+            else el.textContent = n;
+        };
+
         window.pollUrl('{{ url('/api/queue/status') }}', function (data) {
             var num = document.getElementById('nowNum');
             var win = document.getElementById('nowWin');
@@ -208,10 +223,13 @@
             var count2 = document.getElementById('waitCount2');
             var list = document.getElementById('waitList');
 
-            if (num) num.textContent = data.now_serving || '—';
-            if (win) win.textContent = data.window || 'Nobody called yet — take a number to get started';
-            if (count) count.textContent = data.waiting_count == null ? 0 : data.waiting_count;
-            if (count2) count2.textContent = data.waiting_count == null ? 0 : data.waiting_count;
+            setNow(num, data.now_serving || '—');
+            if (win) {
+                var line = data.window || 'Nobody called yet — take a number to get started';
+                if (win.textContent !== line) win.textContent = line;
+            }
+            setNum(count, data.waiting_count);
+            setNum(count2, data.waiting_count);
 
             if (list && Array.isArray(data.tickets)) {
                 var waiting = data.tickets.filter(function (t) { return t.status === 'waiting'; });

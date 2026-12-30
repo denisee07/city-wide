@@ -18,9 +18,9 @@
                         @endif
                     </div>
                     <div class="split">
-                        <div><span>Waiting</span><b id="boardWaiting">{{ $waiting->count() }}</b></div>
-                        <div><span>At window</span><b id="boardActive">{{ $active->count() }}</b></div>
-                        <div><span>Served</span><b id="boardServed">{{ $doneCount }}</b></div>
-                        <div><span>Skipped</span><b id="boardSkipped">{{ $skippedCount }}</b></div>
+                        <div><span>Waiting</span><b id="boardWaiting" data-count-up>{{ $waiting->count() }}</b></div>
+                        <div><span>At window</span><b id="boardActive" data-count-up>{{ $active->count() }}</b></div>
+                        <div><span>Served</span><b id="boardServed" data-count-up>{{ $doneCount }}</b></div>
+                        <div><span>Skipped</span><b id="boardSkipped" data-count-up>{{ $skippedCount }}</b></div>
                     </div>
                 </div>

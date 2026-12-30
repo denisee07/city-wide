@@ -46,7 +46,8 @@ class MapController extends Controller
             'badges' => \App\Enums\ComplaintStatus::badges(),
             'latitude' => $latitude,
             'longitude' => $longitude,
-            'zoom' => $barangay ? Barangay::BARANGAY_ZOOM : Barangay::CITY_ZOOM,
+            'zoom' => $barangay ? 14 : Barangay::CITY_ZOOM,
+            'barangayId' => $barangay?->id,
             'scopeLabel' => $this->scopeLabel(),
         ]);
     }

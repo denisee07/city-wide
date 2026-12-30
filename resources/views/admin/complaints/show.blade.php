@@ -268,22 +268,18 @@
                     var popup = '<strong>' + esc(el.getAttribute('data-title')) + '</strong><br>' +
                         esc(el.getAttribute('data-location'));
 
-                    var map = L.map(el).setView([lat, lng], 16);
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 19,
-                        attribution: '&copy; OpenStreetMap contributors'
-                    }).addTo(map);
+                    var map = L.map(el, { scrollWheelZoom: false, fadeAnimation: false }).setView([lat, lng], 16);
+                    window.mapTiles(map);
+                    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
                     /* Same token as the legend swatch beside the map, so the
                        pin and the label can never drift apart. */
                     var pin = window.cssVar('--primary', '#ffe600');
 
-                    L.circleMarker([lat, lng], {
-                        radius: 11,
-                        color: pin,
-                        weight: 3,
-                        fillColor: pin,
-                        fillOpacity: .35
+                    L.marker([lat, lng], {
+                        icon: window.mapPinIcon(pin),
+                        title: el.getAttribute('data-title') || 'Complaint location',
+                        riseOnHover: true
                     }).addTo(map).bindPopup(popup);
                 });
             </script>
